@@ -1,5 +1,5 @@
 <template>
-	<view class="tab-view">
+	<view :class="tc('tab-view')">
 		<view class="page-content">
 			<view class="topbar enter-fade">
 				<view class="head-left">
@@ -7,7 +7,7 @@
 					<text class="page-sub">{{ t('stats.subtitle') }}</text>
 				</view>
 				<view class="rate-pill">
-					<image class="rate-pill-icon" src="/static/icons/ui-swap-light.png" />
+					<image class="rate-pill-icon" :src="ic('/static/icons/ui-swap-light.png')" />
 					<text class="rate-pill-text">{{ t('stats.rateNote') }}</text>
 				</view>
 			</view>
@@ -20,7 +20,7 @@
 			</view>
 
 			<view v-if="!ledger.loaded" class="loading-wrap">
-				<image class="logo-40" src="/static/icons/logo-light.png" />
+				<image class="logo-40" :src="ic('/static/icons/logo-light.png')" />
 				<text class="loading-text">{{ ledger.error.length > 0 ? t('common.networkError') : t('common.loading') }}</text>
 			</view>
 
@@ -79,7 +79,7 @@
 						:title="t('stats.noData')"
 						:subtitle="t('stats.noDataSub')"
 						:action="t('home.add')"
-						icon="/static/icons/logo-light.png"
+						:icon="ic('/static/icons/logo-light.png')"
 						@action="addEntry"
 					/>
 				</view>
@@ -133,7 +133,7 @@
 				<view class="row wrap insight-grid enter-rise enter-d5">
 					<view v-for="(item, index) in insights" :key="item.key" :class="index % 2 == 0 ? 'insight-card insight-card-left' : 'insight-card'">
 						<view class="insight-icon">
-							<image class="icon-18" :src="item.icon" />
+							<image class="icon-18" :src="ic(item.icon)" />
 						</view>
 						<text class="insight-label">{{ item.label }}</text>
 						<text class="insight-value">{{ item.value }}</text>
@@ -148,6 +148,7 @@
 </template>
 
 <script setup lang="uts">
+	import { tc, ic } from '@/utils/theme.uts'
 	import { computed, onMounted, ref, watch } from 'vue'
 	import MonthSwitch from '@/components/month-switch.uvue'
 	import DonutChart from '@/components/donut-chart.uvue'
@@ -502,7 +503,7 @@
 		padding: 16px;
 		background-color: rgba(17,24,20,0.64);
 		background-image: radial-gradient(125% 120% at 96% -14%, rgba(123,231,191,0.22) 0%, rgba(123,231,191,0.06) 44%, rgba(255,255,255,0.02) 70%, rgba(255,255,255,0.05) 100%);
-		box-shadow: inset 0 0 0 1px rgba(169,237,203,0.16), inset 0 1px 0 rgba(255,255,255,0.22), 0 22px 48px rgba(0,0,0,0.48);
+		box-shadow: inset 0 0 0 1px rgba(169,237,203,0.16), inset 0 1px 0 rgba(255,255,255,0.22);
 	}
 
 	.hero-row {
@@ -712,7 +713,7 @@
 		border-radius: 21px;
 		padding: 14px;
 		margin-bottom: 10px;
-		box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), inset 0 1px 0 rgba(255,255,255,0.16), 0 12px 28px rgba(0,0,0,0.40);
+		box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), inset 0 1px 0 rgba(255,255,255,0.16);
 		flex-direction: column;
 	}
 
@@ -755,4 +756,133 @@
 		color: rgba(234,242,237,0.46);
 		margin-top: 14px;
 	}
-</style>
+
+	
+	
+	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
+.theme-light .page-title {
+  color: #1d211c;
+}
+
+.theme-light .page-sub {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .rate-pill {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .rate-pill-text {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .section-count {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .section-count-text {
+  color: rgba(29,33,28,0.55);
+}
+
+.theme-light .hero-card {
+  background-color: rgba(255,255,255,0.72);
+  background-image: radial-gradient(125% 120% at 96% -14%, rgba(20,116,82,0.176) 0%, rgba(20,116,82,0.048) 44%, rgba(255,255,255,0.02) 70%, rgba(255,255,255,0.05) 100%);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.088), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .hero-label {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .hero-amount {
+  color: #1d211c;
+}
+
+.theme-light .hero-currency {
+  color: rgba(29,33,28,0.4);
+}
+
+.theme-light .hero-divider {
+  background-color: rgba(25,45,36,0.1);
+}
+
+.theme-light .hero-stat-label {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .hero-stat-value {
+  color: #1d211c;
+}
+
+.theme-light .dot-ink {
+  background-color: rgba(29,33,28,0.55);
+}
+
+.theme-light .saving-pill {
+  background-color: rgba(20,116,82,0.096);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.088);
+}
+
+.theme-light .saving-pill-text {
+  color: #147452;
+}
+
+.theme-light .section-title {
+  color: #1d211c;
+}
+
+.theme-light .section-sub {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .legend-caption-text {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .legend-name {
+  color: #1d211c;
+}
+
+.theme-light .legend-percent {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .legend-amount {
+  color: #1d211c;
+}
+
+.theme-light .legend-track {
+  background-color: rgba(25,45,36,0.1);
+}
+
+.theme-light .trend-legend-text {
+  color: rgba(29,33,28,0.52);
+}
+
+.theme-light .insight-card {
+  background-color: rgba(255,255,255,0.92);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .insight-icon {
+  background-color: rgba(255,255,255,0.92);
+}
+
+.theme-light .insight-label {
+  color: rgba(29,33,28,0.52);
+}
+
+.theme-light .insight-value {
+  color: #1d211c;
+}
+
+.theme-light .insight-sub {
+  color: rgba(29,33,28,0.38);
+}
+
+.theme-light .loading-text {
+  color: rgba(29,33,28,0.46);
+}
+	</style>

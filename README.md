@@ -21,7 +21,7 @@
 | 应收应付 | 往来账本、到期提醒、一键结清；**结清时自动生成关联收支记录（防重复编辑、防双算）** |
 | 汇率管理 | 打开页面自动拉取 Frankfurter/ECB 最新汇率（同日缓存），也可手动刷新；更新前逐币种展示涨跌并二次确认，应用后全场重算 |
 | 个人资料 | 「我的」页可拍照或从相册选头像、修改昵称（≤16 字）；头像存云存储 fileID 并解析临时 URL，首页问候语与头像即时同步 |
-| 设置 | 中英双语切换、基准币种、微信订阅消息开关、个人资料入口 |
+| 设置 | 中英双语切换、外观主题（深色/浅色）、基准币种、微信订阅消息开关、个人资料入口 |
 | 微信登录 | `wx.login` code → 云对象换 openid → 签发会话 token，数据库禁止客户端直连 |
 
 演示模式（Web）：启动即自动进入演示会话，内置约 17 笔当月流水、5 个月历史、往来与预算样例，用于界面走查与流程演示；数据存于内存，刷新页面即重置。演示模式不请求实时汇率（需登录云端），头像选择仅在本地预览。
@@ -74,7 +74,7 @@ HBuilderX 中打开项目 → 运行 → 运行到浏览器。首次加载自动
    - `mint-core/config.js`：填 `APP_SECRET`、`SUBSCRIBE_TEMPLATE_ID`
    - `mint-notify/config.js`：填 `APP_SECRET`、`SUBSCRIBE_TEMPLATE_ID`，并按你的模板改 `SUBSCRIBE_DATA_KEYS`
 5. **上传云端**：分别右键 `mint-core`、`mint-notify` → 上传部署（`mint-notify` 会带上每天 09:00 的定时触发器）。
-6. **填写客户端模板 ID**：`constants/config.uts` → `SUBSCRIBE_TEMPLATE_ID`（非敏感，与云端保持一致；留空时小程序自动隐藏微信订阅能力，仅保留站内提醒）。
+6. **填写客户端模板 ID**：`constants/config.uts` → `SUBSCRIBE_TEMPLATE_ID`（非敏感，与云端保持一致；留空时点「微信预算提醒」会弹「尚未配置订阅消息模板」提示，站内提醒不受影响）。
 7. **运行（仅开发联调）**：运行 → 运行到小程序模拟器 → 微信开发者工具。AppID 已配置为 `wx070e2726c50a9368`。手机在公网使用请直接看下方第 3 小节。
    工程根目录的 `project.config.json` 已配置 `miniprogramRoot: unpackage/dist/dev/mp-weixin/`，也可以在开发者工具里直接导入工程根目录；或导入 `unpackage/dist/dev/mp-weixin/` 本身。源码根目录单独导入会报「未找到 app.json」。
    **注意**：开发包里的云对象固定请求 HBuilderX 的本地调试服务 `127.0.0.1:7000`。因此手动导入的工程只有在 HBuilderX 保持打开、且最近一次「运行到微信开发者工具」启动过该服务时才能登录/读写数据；直接双击打开开发者工具会报 `ERR_CONNECTION_REFUSED`（见第八节）。
@@ -136,7 +136,14 @@ HBuilderX 中打开项目 → 运行 → 运行到浏览器。首次加载自动
   - 使用率 ≥ `alertAt`（默认 80%）且本月未发过 → 发送订阅消息；
   - 去重依赖 `mint-alert-log` 的 `openid + monthKey + budgetId` 唯一索引，每月每预算最多一条；
   - 默认按「一次性模板」处理：发送成功后自动关闭该用户的微信提醒，待其再次授权（长期模板可把 `ONE_OFF_TEMPLATE` 改为 `false`）。
-- 模板字段与 `SUBSCRIBE_DATA_KEYS` 的映射：`title(thing) / category(thing) / spent(amount) / limit(amount)`，请按你申请到的模板实际字段修改。
+- 本仓库实际选用的模板：公共模板库「记账」类目下的 **记账预算提醒**（模板编号 3711，一次性订阅），勾选的 4 个关键词与真实字段键位：
+  `备注 → thing4`、`预算类型 → phrase2`、`剩余预算 → amount3`、`账户阈值 → amount6`。
+  键位不是 1/2/3 顺序编号，务必以「我的模板 → 详情」为准。字段类型限制带来两处实现约束：
+  `phrase` 只收 5 个以内汉字，所以 `mint-notify` 的分类名固定发中文（英文用户的消息卡片仍是中文分类名）；
+  `amount` 只收「1 个币种符号 + 数字」，所以 `moneyText` 用符号表（¥/$/€/£）而不是 `USD 100.00` 这种写法，否则微信回 47003。
+  `剩余预算` 发的是 `阈值 - 本月已用`（超支时为 0），不是已用金额。
+- 校验：`node _qa/notify-payload-check.cjs` 用 stub 的 `uniCloud.httpclient` 直接调 `sendSubscribeMessage`，
+  断言抓到的 `data` 恰好是上述 4 个键、且每个值符合该类型的长度/字符规则（6 个用例：中英文、超支、小数、非 CNY、未知分类）。
 - 调试：`mint-notify` 支持 HBuilderX「上传并运行」手动触发一次。
 
 ### 申请与填写（一次性配置）
@@ -151,6 +158,17 @@ HBuilderX 中打开项目 → 运行 → 运行到浏览器。首次加载自动
 5. 重新上传 `mint-core` 与 `mint-notify`（HBuilderX 右键上传部署；`mint-notify` 需带触发器），客户端需重新编译，因为 `constants/config.uts` 是编译期常量。
 6. 已登录用户如果之前开过提醒，需要在小程序内先关闭再打开一次，重新走 `wx.requestSubscribeMessage` 授权；换模板后旧的授权不适用。
 
+> **2026-11-07 本机配置状态**：第 1-5 步已做完 —— 订阅消息能力已在后台开通，选用「记账预算提醒」，模板 ID 已写进上面三处本地文件
+> （`mint-notify/config.js` 里原本空缺的 `APP_SECRET` 也一并从 `mint-core/config.js` 补齐），`SUBSCRIBE_DATA_KEYS` 已按 `thing4/phrase2/amount3/amount6` 改好，
+> Web 与小程序双端已重新编译，包内 `constants/config.js` 确认带上 43 位模板 ID，发行产物的 `miniprogramRoot` 已按老规矩改回 `./`。
+> 两个云函数已用 `cli cloud functions --upload` 传到支付宝云，`mint-notify` 手动跑通一次：`{ok:true, users:0, sent:0}` —— 说明取 token、连库、统计链路都正常，
+> 只是还没有用户完成订阅授权（开关从未在真机打开过，`mint-settings` 里没有 `notifyWechat: true` 的记录）。
+> 键位与格式尚未被微信服务端「点名验证」过：`_qa/wx-subscribe-probe.cjs` 用假 openid 做差异探测，五种参数全部返回 `40003 invalid openid` ——
+> **微信先校验 `touser` 再校验 `data`**，所以这条探测路径无法区分键位对错，别再重试。真正的验证只能等第一次真实订阅：
+> 好消息是 `47003`（参数不合法）不在自动关闭提醒的分支里（只有发送成功或 `43101` 才会关闭），键位万一写错也只会在运行摘要的 `failures` 里显形，不会把用户的提醒永久关掉。
+> 还差的一步：真机装上带新模板 ID 的包 → 打开「微信预算提醒」完成 `wx.requestSubscribeMessage` → 再跑一次 `mint-notify`，预期 `sent:1`。
+> 注意 `constants/config.uts` 是入库文件，模板 ID 会随仓库公开（该值单独泄露无法调用接口）；如果希望连它一起保密，推送前需自行处理。
+
 ---
 
 ## 六、实现说明与取舍
@@ -160,8 +178,10 @@ HBuilderX 中打开项目 → 运行 → 运行到浏览器。首次加载自动
 - **环形图为 Canvas 2D**：`uni.createCanvasContextAsync` + dpr 同步（H5 端 canvas 内部分辨率默认 300×150，需按 `devicePixelRatio` 放大避免椭圆变形；App 端尺寸只读，按条件编译跳过）。
 - **Web 演示数据**：仅 `#ifdef WEB` 生效；小程序端登录后为**空账本引导**，不注入任何演示数据。
 - **结清联动**：结清生成一笔带 `sourceDebtId` 的收支记录；该记录在明细中可查看但不可编辑/删除（防双算），往来侧保留「已结清」归档。
-- **深色 Liquid Glass 系统**：页面底色与窗口底色统一为 `#060807`；卡片使用半透明白色渐变 + 1px 内描边 + 顶部高光 + 深投影，主卡片叠加薄荷径向光晕。**刻意不使用 `backdrop-filter`**：小程序 WebView 支持不稳定，且大面积模糊会拖慢滚动与切页。
-- **胶囊避让**：全局 `.status-spacer` 为 `calc(var(--status-bar-height) + 44px)`，正好让出微信右上角胶囊（约状态栏 + 36px）；各页顶栏只保留 2px 内边距，首页顶部动作（铃铛/头像）因此落在胶囊下方。
+- **深色 Liquid Glass 系统**：页面底色与窗口底色统一为 `#060807`；卡片使用半透明白色渐变 + 1px 内描边 + 顶部高光，主卡片叠加薄荷径向光晕。**卡片一律不带外投影**：层次只靠描边、高光与底色差，深色下投影本就近乎不可见，浅色纸上则会糊出一圈灰边；投影仍保留给需要真正浮起来的控件（主按钮薄荷光晕、Tab 栏、底部面板与确认框）。**刻意不使用 `backdrop-filter`**：小程序 WebView 支持不稳定，且大面积模糊会拖慢滚动与切页。
+- **浅色主题（可切换，只存本机）**：「我的 → 外观主题」在深色/浅色间切换，状态是 `stores/prefs.uts` 里的 `theme`（本地键 `mint_theme`），不进云端快照、不改 schema，换设备仍默认深色。做法是「深色一行不动，浅色就近派生」：`utils/theme.uts` 的 `tc()` 把 `theme-light` 加在每个页面/组件的根节点上，`tools/theme-light.mjs` 扫描各 `.uvue` 的 `<style>`，按深色令牌→浅色令牌规则（纸面 `#FFFFFF`、页面底 `#F4F7F2`、墨色 `#1D211C`、强调绿 `#147452`；名字含 track/divider/dot 的走「凹槽」，含 card/sheet/panel 的走「纸面」）派生 `.theme-light …` 覆盖块追加到同一 `<style>` 末尾。极光配色、`.page` 与 4px 提醒线标记映射不可靠，改由手写规则和生成器里的 `FORCE` 名单负责；根节点自身的类必须写成 `.theme-light.x` 复合选择器（类加在同一个元素上，后代选择器匹配不到自己）。图标按名换轨：`ic()` 在浅色下把 `ui-*-light.png` 还原成墨色版，`nav-*`/`cat-*` 换成 `tools/theme-icons.mjs` 生成的 `-ink` 变体；Canvas 环图轨道色走 `pick()` 并 `watch(prefs.theme)` 重画一次；小程序端 `applyNativeTheme()` 同步原生窗口底色与导航栏前景（Web 端条件编译跳过）。**改完深色样式后重跑 `node tools/theme-light.mjs --write` 同步浅色，不要手改生成段。**（生成段是整段替换的：早期版本遇到已有覆盖块会直接跳过，新增的深色规则永远补不进浅色，现已改为从注释起点一路重写到 `</style>`。）
+- **跟手滑动手势**：主页面四个 Tab（首页/明细/统计/预算）支持左右横向拖拽切换，跟手、可见相邻页；子页面（记一笔/应收应付/汇率/我的/往来编辑）只支持右滑返回。手势内核在 `utils/swipe.uts`：一个 `SwipeGesture` 负责轴锁定（横向位移 > 10px 且横向/纵向 > 1.3 才认，避免误伤滚动）、橡皮筋（边界处位移打 0.28 折）、速度采样与 14ms 节流；松手判定按「拖过 34% 屏宽或瞬时速度过阈值」提交，否则 200ms 回弹。壳层用同一个 `SwipeView` 驱动两层：当前页所在的 `.shell-track` 做位移，相邻页由一个 `position: fixed` 预览层（`.swipe-ghost`，起于状态栏 + 胶囊下方，铺到屏幕底）承载，两层共用一个位移源，因此滑动过程中两侧永远无缝相接；预览层带 `pointer-events: none`，只做视觉、不吃输入，避免提交后保留的 520ms（覆盖最大入场延迟 160ms + 时长 360ms，防止新页二次淡入）里连滑第二页被吞。静止时 `swipeStyleAt()` 一条样式都不下发：祖先只要出现非 `none` 的 `transform`，就会成为 `position: fixed` 后代的包含块，把 Tab 面板里的弹层一起拖着走。子页面绑在 `.page-content` 而非根节点，让极光背景保持静止、滑开时露出的是光雾；小程序/App 端位移原地保留、交给容器自身的返回动画接着滑出，Web 端没有系统动画，先补一段 190ms 完全滑出再 `navigateBack`。弹层打开时手势不起：子页面由 `allow()` 逐个判断本页弹层状态，预算面板/删除确认通过 `ui.swipeLock` 通知壳层（组件卸载时必清，否则切走后整个壳层滑不动）。
+- **胶囊避让**：全局 `.status-spacer` 为 `calc(var(--status-bar-height) + 44px)`，正好让出微信右上角胶囊（约状态栏 + 36px）；各页顶栏只保留 2px 内边距，首页顶部动作（铃铛/头像）因此落在胶囊下方。首页头像下方带「我的」两个字（`t('tab.me')`），头像与文字合成一列，动作行改用顶端对齐（`.topbar-actions { align-items: flex-start }`）才能和 38px 的铃铛齐平；点击热区整列共用一个 `goSettings`，不在圆形和文字上各挂一次，避免事件冒泡成两次跳转。
 - **图标明暗双轨**：`ui-*-light.png` 为奶油白线性图标，用于深色玻璃面；原始深色 `ui-*.png` 只保留在薄荷色实底上（保存按钮、币种角标、选中勾）。品牌标使用图形稿中的奶油方标 `logo-light.png`（奶油底 + 薄荷书本/叶片 + 青绿点）替换所有深色页面上的低对比 logo；小程序头像另存于 `_brand/app-icon-512.png`。
 - **常驻壳层，切 Tab 不重建页面**：`pages/shell/shell.uvue` 是唯一主页面，极光背景、状态栏占位和玻璃 Tab 栏只渲染一次；首页/明细/统计/预算改为 `components/tab-*.uvue`，切换只改 `stores/ui.uts` 的激活态并 `v-if` 挂载对应视图，不再调用 `redirectTo`/`reLaunch`。实测切 Tab 后 45ms 截图已完整呈现新视图，`.tabbar`、`.status-spacer` 与极光层始终存在，无整屏白帧。
 - **资料与头像**：昵称、头像 fileID 存于 `mint-users`，经 `mint-core.updateProfile` 校验 token 后写入；头像上传走 `uniCloud.uploadFile`（客户端无密钥），展示时用 `getTempFileURL` 解析，避免临时 URL 过期。`session.applyProfile` 同步更新问候语、首页头像与本地缓存。
@@ -189,7 +209,11 @@ HBuilderX 中打开项目 → 运行 → 运行到浏览器。首次加载自动
   4. 删：二次确认后移除，笔数回 17，首页恢复原值；
   5. 结清：房东应付 ¥260 结清 → 应付 388→128；结清生成关联记录（带「结清生成」说明、不可编辑）；首页支出 +260；
   6. 预算：餐饮预算 600 → 999，使用率 89.8% → 54%，状态由「接近提醒线」变为「预算充足」。
-- `_qa/` 含 `serve.mjs`（Web 构建静态服务）、`cdp.mjs`（页面截图/探针）、`press.mjs`（按压态与切页回归）、`crud.mjs`（功能流脚本）、`v8-tabs.mjs` / `v8-profile.mjs` / `v8-rates.mjs`（壳层、资料、汇率走查）、`v9-media-consent.mjs`（头像授权确认框与选择器联动）、`v9-set-file.mjs`（授权后选图回填头像）与全部截图，可用于回归；`_qa/edge-*` 为无头浏览器临时目录，用后清理。
+- **浅色主题 + 跟手滑动手势（2026-11-07 复验）**：浅色主题按六节所述由 `tools/theme-light.mjs` 派生，7 页 + 4 Tab + 组件均已覆盖。滑动手势 Web 自动化验收通过（`_qa/swipe-qa.mjs` 20/20 断言、0 异常）：拖拽中途相邻页可见且与当前页无缝（预览层位移恒等于轨道位移 ± 一屏）、缓慢跟手、松手提交与不足格回弹、首页右滑橡皮筋、纵向滚动不误判且仍可滚动（实测 scrollY 469）、连续滑两页、Tab 栏点击照常、预算面板打开时锁定、关锁后恢复、子页面右滑跟手并返回进入前的历史条目。深浅两态各有滑动中途实拍（`_qa/swipe-1-mid-left.png`、`swipe-7-subpage-back-drag.png`、`swipe-8-light-mid-left.png`）。Web 与 `mp-weixin` 均重新发行成功，正式包内 `pages/shell/shell.wxss` 已含预览层 `pointer-events:none`、`project.config.json` 的 `miniprogramRoot` 已回写 `"./"`。微信端行为由编译产物核查（触摸绑定、预览层、动态 class/style 均在 wxml 中）确认，未做真机拖拽验收。
+- **卡片去投影 + 首页「我的」入口（2026-11-07 复验）**：16 条卡片面规则（`.card`/`.card-dark`/`.hero`/`.hero-card`/`.amount-card`/`.rate-hero`/`.debt-card`/`.budget-cta`/`.insight-card`/`.onboarding-card`/`.empty-state`/`.preview-card`/`.feature`）只摘掉非 inset 的外层投影，inset 描边与顶部高光保留；按钮光晕、Tab 栏、底部面板与确认框的投影按原样留着。浅色侧不手改，靠 `tools/theme-light.mjs --write` 整段重派生（生成器原先遇到已有覆盖块会跳过，新增的深色规则进不了浅色，本轮改为原地重写）。首页右上角新增 `.avatar-entry` 列（头像 + `t('tab.me')`），动作行顶端对齐后头像与铃铛同高（实测同为 y=45）、文字与头像同轴（cx 351/351）、正好收在 52px 顶栏内。Web 自动化 `_qa/shadow-qa.mjs` 24 项断言全通过、0 异常：7 个页面 × 深浅两态逐页扫描卡片面，外层投影为 0，反向对照确认 `quick-add`/`tabbar`/`add-circle`/`save-btn` 等控件光晕仍在；点「我的」进入设置页正常。`_qa/shadow-label.mjs` 另测出浅色下的标签颜色必须由生成器派生成 `rgba(29,33,28,.56)`——深色那条奶油白直接落在纸上等于看不见。实拍 `_qa/shadow-10-dark-home.png`、`shadow-11-light-home.png`、`shadow-9-light-header-crop.png`。Web 与 `mp-weixin` 均重新发行成功，正式包 `components/tab-home.wxss` 内卡片仅剩 inset 层、`.avatar-entry-label` 与浅色覆盖均在，`miniprogramRoot` 已回写 `"./"`。滑动手势回归重跑 20/20（上一轮「子页面右滑返回」有一项偶发未落地，用 `_qa/back-repro.mjs` 连跑三次 3/3 正常返回，判定为脚本时序抖动而非代码问题）。
+- **首页头像改圆角方块（2026-11-07 复验）**：`.avatar` 从 38px 圆形（19px 圆角）改为 38px 圆角方块、圆角 13px，与同屏 32px/11px、42px/14px 的图标块同一比例；`.avatar-image` 也补了同样的 13px 圆角，照片不再只靠父级 `overflow:hidden` 兜底（小程序渲染器对父级裁切更保守）。`_qa/avatar-photo.mjs` 在真实产物页面上实测：深浅两态 `.avatar` 与 `.avatar-image` 的计算圆角都是 13px、盒子 38×38，左上角 1.5px 处 `elementFromPoint` 命中的是 `.avatar-entry`（圆角外确实不属头像）；再向真实 DOM 注入一张四角纯红的 38×38 图，实拍 `_qa/sq-2-dark-photo.png`、`sq-2-light-photo.png` 四角无红色溢出，字母态头部实拍 `_qa/sq-1-dark-letter.png`、`sq-1-light-letter.png`，全程 0 异常。铃铛按钮仍是 38px 圆形，本轮未动。Web 与 `mp-weixin` 均重新发行成功，产物里 `.avatar[data-v-4b557208]`、`.avatar-image[data-v-77a44539]` 与 `app.wxss` 的 `.avatar` 圆角一致，`miniprogramRoot` 已回写 `"./"`。
+- **浅色页面底补纸色（2026-11-07 复验）**：实拍反馈「我的」页浅色下发暗。用 `_qa/veil-probe.mjs`（PNG 画进 canvas 按归一化坐标取样）定位到页底合成色是 `rgb(150,154,150)` 而不是纸色 `#F4F7F2`：极光层按 `level` 带透明度（settings/record-edit/debt-edit/login 是 low=.64，debts/rates 是 mid=.84，shell 是 high=1），而 `.page` 的深色底 `#060807` **从来没有浅色覆盖**——`tools/theme-light.mjs` 的 `MANUAL` 名单把 `.page` 划给"手写规则"，但那条手写规则并不存在，于是半透明纸色光雾叠在近黑底上正好得到灰绿；行图标 `rgba(25,45,36,.055)`、退出登录 `rgba(190,74,40,.094)` 这类半透明表面跟着一起脏，这就是"按钮太暗""退出登录按钮也很暗"的来处。修法是在 `App.uvue` 的 `.page` 旁边补一条手写 `.theme-light.page { background-color: #F4F7F2 }`（`tc()` 把类挂在根节点自身，必须写成复合选择器），极光从此只是纸上的光雾。修后实测：`.page` 计算底色 `rgb(244,247,242)`，页底合成 `rgb(236,241,235)`，最亮档占比从 59% 升到 95.3%；`_qa/theme-qa.mjs` 全部 10 页 × 两态重跑，6 个 `.page` 页浅色 `pageBg` 都是纸色、深色仍是 `rgb(6,8,7)` 未受影响，浅色可疑文字 0 条、无运行时异常；`_qa/veil-scroll.mjs` 滚到底实拍退出登录行，纸底与红色文字都正常。Web 与 `mp-weixin` 均重新发行，`app.wxss` 内 `.theme-light.page{background-color:#f4f7f2}` 与 `.page` 并存，`utils/theme.js` 的 `tc()` 返回 `"page theme-light"`（同类同节点，复合选择器可命中），`miniprogramRoot` 已回写 `"./"`。微信端本轮仍是产物核查，未做模拟器实拍。
+- `_qa/` 含 `serve.mjs`（Web 构建静态服务）、`cdp.mjs`（页面截图/探针）、`press.mjs`（按压态与切页回归）、`crud.mjs`（功能流脚本）、`v8-tabs.mjs` / `v8-profile.mjs` / `v8-rates.mjs`（壳层、资料、汇率走查）、`v9-media-consent.mjs`（头像授权确认框与选择器联动）、`v9-set-file.mjs`（授权后选图回填头像）、`swipe-qa.mjs`（跟手滑动 20 项断言：中途可见、相邻无缝、提交/回弹、边界橡皮筋、纵向滚动不误判、连滑、面板锁、子页面右滑返回）与 `swipe-light.mjs`（浅色主题下滑动手势走查）、`shadow-qa.mjs`（逐页扫描卡片外层投影 + 「我的」入口几何与跳转）、`shadow-label.mjs`（两态标签颜色与头部实拍）、`back-repro.mjs`（子页面右滑返回单点复现）及全部截图，可用于回归；`_qa/edge-*` 为无头浏览器临时目录，用后清理。
 - **公网部署（2026-10-20 18:55）**：云端已确认 `mint-core`、`mint-notify` 与 6 张 schema 存在（`cli cloud functions --list ... --cloud`）；正式包生成于 `unpackage/dist/build/mp-weixin`，包内无 `127.0.0.1:7000` 与 `localhost`，云调用端点统一为 `https://env-00jy6ydc58ll.api-hz.cloudbasefunction.cn`；公网网关 DNS/TLS 可连通。**尚未完成**：真机端到端登录（需在小程序后台加 request 合法域名，再用真机 `wx.login` 换 code）；支付宝云环境对 Frankfurter 的出站访问（本地 uniCloud 运行时已实测通过，正式环境首开由页面自动请求验证）。
 
 ---

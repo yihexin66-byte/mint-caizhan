@@ -1,5 +1,5 @@
 <template>
-	<view class="donut-wrap" :style="'width: ' + props.size + 'px; height: ' + props.size + 'px;'">
+	<view :class="tc('donut-wrap')" :style="'width: ' + props.size + 'px; height: ' + props.size + 'px;'">
 		<canvas
 			:id="canvasId"
 			type="2d"
@@ -16,7 +16,9 @@
 </template>
 
 <script setup lang="uts">
+	import { tc, pick } from '@/utils/theme.uts'
 	import { onMounted, watch, getCurrentInstance, PropType } from 'vue'
+	import { prefs } from '@/stores/prefs.uts'
 	import { ChartSegment } from '@/types/models.uts'
 
 	defineOptions({
@@ -71,7 +73,7 @@
 				ctx.lineWidth = props.thickness
 
 				ctx.beginPath()
-				ctx.strokeStyle = 'rgba(255,255,255,0.08)'
+				ctx.strokeStyle = pick('rgba(255,255,255,0.08)', 'rgba(25,45,36,0.10)')
 				ctx.arc(center, center, radius, 0, Math.PI * 2)
 				ctx.stroke()
 
@@ -124,6 +126,13 @@
 			paint()
 		}, 30)
 	}, { deep: true })
+
+	// 环形底色是画在 canvas 里的，切主题时 CSS 帮不上，需要重画一次。
+	watch(() => prefs.theme, (_old, _new) => {
+		setTimeout(() => {
+			paint()
+		}, 30)
+	})
 </script>
 
 <style>
@@ -178,4 +187,15 @@
 		color: rgba(234,242,237,0.40);
 		margin-top: 4px;
 	}
-</style>
+
+	
+	
+	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
+.theme-light .donut-value {
+  color: #1d211c;
+}
+
+.theme-light .donut-label {
+  color: rgba(29,33,28,0.4);
+}
+	</style>

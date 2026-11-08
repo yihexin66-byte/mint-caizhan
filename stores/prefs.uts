@@ -7,6 +7,7 @@ export type PrefsState = {
 	baseCurrency : string
 	rates : Array<Rate>
 	notifyWechat : boolean
+	theme : string
 	hasLocal : boolean
 	initialized : boolean
 }
@@ -15,12 +16,17 @@ const STORAGE_LOCALE = 'mint_locale'
 const STORAGE_BASE = 'mint_base_currency'
 const STORAGE_RATES = 'mint_rates'
 const STORAGE_NOTIFY = 'mint_notify'
+// 主题只属于这台设备，不进云端 Settings，所以不需要改数据库结构。
+const STORAGE_THEME = 'mint_theme'
+
+export const DEFAULT_THEME = 'dark'
 
 export const prefs = reactive({
 	locale: 'zh',
 	baseCurrency: DEFAULT_BASE_CURRENCY,
 	rates: copyDefaultRates(),
 	notifyWechat: false,
+	theme: DEFAULT_THEME,
 	hasLocal: false,
 	initialized: false
 } as PrefsState)
@@ -78,6 +84,14 @@ export function initPrefs() : void {
 		prefs.notifyWechat = rawNotify as boolean
 	}
 
+	const rawTheme = uni.getStorageSync(STORAGE_THEME)
+	if (typeof rawTheme == 'string') {
+		const value = rawTheme as string
+		if (value == 'light' || value == 'dark') {
+			prefs.theme = value
+		}
+	}
+
 	prefs.initialized = true
 }
 
@@ -86,6 +100,7 @@ export function persistPrefs() : void {
 	uni.setStorageSync(STORAGE_BASE, prefs.baseCurrency)
 	uni.setStorageSync(STORAGE_RATES, JSON.stringify(prefs.rates))
 	uni.setStorageSync(STORAGE_NOTIFY, prefs.notifyWechat)
+	uni.setStorageSync(STORAGE_THEME, prefs.theme)
 	prefs.hasLocal = true
 }
 
@@ -101,6 +116,11 @@ export function setBaseCurrency(code : string) : void {
 
 export function setNotifyWechat(value : boolean) : void {
 	prefs.notifyWechat = value
+	persistPrefs()
+}
+
+export function setTheme(theme : string) : void {
+	prefs.theme = theme == 'light' ? 'light' : 'dark'
 	persistPrefs()
 }
 

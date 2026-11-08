@@ -1,12 +1,12 @@
 <template>
-	<view class="page">
+	<view :class="tc('page')">
 		<aurora-bg level="low" />
 		<view class="status-spacer"></view>
-		<view class="page-content">
+		<view class="page-content" :style="swipeStyle()" @touchstart="swipeStart" @touchmove="swipeMove" @touchend="swipeEnd" @touchcancel="swipeEnd">
 			<view class="topbar enter-fade">
 				<view class="row items-center">
 					<view class="back-btn" @click="goBack">
-						<image class="icon-18" src="/static/icons/ui-back-light.png" />
+						<image class="icon-18" :src="ic('/static/icons/ui-back-light.png')" />
 					</view>
 					<view class="head-left">
 						<text class="page-title">{{ t('settings.title') }}</text>
@@ -19,7 +19,7 @@
 			</view>
 
 			<view v-if="!ledger.loaded" class="loading-wrap">
-				<image class="logo-40" src="/static/icons/logo-light.png" />
+				<image class="logo-40" :src="ic('/static/icons/logo-light.png')" />
 				<text class="loading-text">{{ ledger.error.length > 0 ? t('common.networkError') : t('common.loading') }}</text>
 			</view>
 
@@ -33,13 +33,13 @@
 								<text v-else class="avatar-big-letter">{{ avatarLetter }}</text>
 							</view>
 							<view class="avatar-badge">
-								<image class="avatar-badge-icon" src="/static/icons/ui-plus-ink.png" />
+								<image class="avatar-badge-icon" :src="ic('/static/icons/ui-plus-ink.png')" />
 							</view>
 						</view>
 						<view class="grow profile-main" @click="openNameDialog">
 							<view class="row items-center">
 								<text class="profile-name">{{ userName }}</text>
-								<image class="profile-edit" src="/static/icons/ui-edit-light.png" />
+								<image class="profile-edit" :src="ic('/static/icons/ui-edit-light.png')" />
 							</view>
 							<view class="row items-center profile-status-row">
 								<view class="status-dot"></view>
@@ -69,7 +69,7 @@
 				<view class="card prefs-card enter-rise enter-d4">
 					<view class="pref-row">
 						<view class="pref-icon">
-							<image class="icon-18" src="/static/icons/ui-globe-light.png" />
+							<image class="icon-18" :src="ic('/static/icons/ui-globe-light.png')" />
 						</view>
 						<view class="grow pref-main">
 							<text class="pref-title">{{ t('settings.language') }}</text>
@@ -87,37 +87,57 @@
 
 					<view class="divider pref-divider"></view>
 
+					<view class="pref-row">
+						<view class="pref-icon">
+							<image class="icon-18" :src="ic('/static/icons/ui-sun-moon-light.png')" />
+						</view>
+						<view class="grow pref-main">
+							<text class="pref-title">{{ t('settings.theme') }}</text>
+							<text class="pref-sub">{{ t('settings.themeHint') }}</text>
+						</view>
+						<view class="seg">
+							<view :class="prefs.theme == 'dark' ? 'seg-item seg-item-active' : 'seg-item'" @click.stop="chooseTheme('dark')">
+								<text :class="prefs.theme == 'dark' ? 'seg-text seg-text-active' : 'seg-text'">{{ t('settings.themeDark') }}</text>
+							</view>
+							<view :class="prefs.theme == 'light' ? 'seg-item seg-item-active' : 'seg-item'" @click.stop="chooseTheme('light')">
+								<text :class="prefs.theme == 'light' ? 'seg-text seg-text-active' : 'seg-text'">{{ t('settings.themeLight') }}</text>
+							</view>
+						</view>
+					</view>
+
+					<view class="divider pref-divider"></view>
+
 					<view class="pref-row" @click="openCurrencySheet">
 						<view class="pref-icon">
-							<image class="icon-18" src="/static/icons/ui-wallet-light.png" />
+							<image class="icon-18" :src="ic('/static/icons/ui-wallet-light.png')" />
 						</view>
 						<view class="grow pref-main">
 							<text class="pref-title">{{ t('settings.currency') }}</text>
 							<text class="pref-sub">{{ baseCurrencyName }}</text>
 						</view>
 						<text class="pref-value">{{ prefs.baseCurrency }} {{ baseSymbol }}</text>
-						<image class="chevron" src="/static/icons/ui-right-light.png" />
+						<image class="chevron" :src="ic('/static/icons/ui-right-light.png')" />
 					</view>
 
 					<view class="divider pref-divider"></view>
 
 					<view class="pref-row" @click="openRates">
 						<view class="pref-icon">
-							<image class="icon-18" src="/static/icons/ui-swap-light.png" />
+							<image class="icon-18" :src="ic('/static/icons/ui-swap-light.png')" />
 						</view>
 						<view class="grow pref-main">
 							<text class="pref-title">{{ t('settings.rates') }}</text>
 							<text class="pref-sub">{{ t('settings.ratesHint') }}</text>
 						</view>
 						<text class="pref-value">{{ t('settings.ratesValue') }}</text>
-						<image class="chevron" src="/static/icons/ui-right-light.png" />
+						<image class="chevron" :src="ic('/static/icons/ui-right-light.png')" />
 					</view>
 
 					<view class="divider pref-divider"></view>
 
 					<view class="pref-row">
 						<view class="pref-icon">
-							<image class="icon-18" src="/static/icons/ui-bell-light.png" />
+							<image class="icon-18" :src="ic('/static/icons/ui-bell-light.png')" />
 						</view>
 						<view class="grow pref-main">
 							<text class="pref-title">{{ t('settings.notify') }}</text>
@@ -136,14 +156,14 @@
 				<view class="card prefs-card enter-rise enter-d4">
 					<view class="pref-row" @click="syncNow">
 						<view class="pref-icon">
-							<image class="icon-18" src="/static/icons/ui-refresh-light.png" />
+							<image class="icon-18" :src="ic('/static/icons/ui-refresh-light.png')" />
 						</view>
 						<view class="grow pref-main">
 							<text class="pref-title">{{ t('settings.refresh') }}</text>
 							<text class="pref-sub">{{ refreshing ? t('common.loading') : t('settings.syncNow') }}</text>
 						</view>
 						<view :class="refreshing ? 'refresh-icon spinning' : 'refresh-icon'">
-							<image class="icon-16 refresh-glyph" src="/static/icons/ui-refresh-light.png" />
+							<image class="icon-16 refresh-glyph" :src="ic('/static/icons/ui-refresh-light.png')" />
 						</view>
 					</view>
 
@@ -151,7 +171,7 @@
 
 					<view class="pref-row">
 						<view class="pref-icon">
-							<image class="icon-18" src="/static/icons/ui-shield-light.png" />
+							<image class="icon-18" :src="ic('/static/icons/ui-shield-light.png')" />
 						</view>
 						<view class="grow pref-main">
 							<text class="pref-title">{{ t('settings.privacy') }}</text>
@@ -166,13 +186,13 @@
 
 				<view class="card about-card enter-rise enter-d5">
 					<view class="row items-center">
-						<image class="logo-40" src="/static/icons/logo-light.png" />
+						<image class="logo-40" :src="ic('/static/icons/logo-light.png')" />
 						<view class="grow about-main">
 							<text class="about-name">Mint</text>
 							<text class="about-version">{{ t('settings.version') }} {{ APP_VERSION }} · {{ t('settings.cloudObject') }}</text>
 						</view>
 						<view class="about-badge">
-							<image class="about-badge-icon" src="/static/icons/ui-sparkles-light.png" />
+							<image class="about-badge-icon" :src="ic('/static/icons/ui-sparkles-light.png')" />
 						</view>
 					</view>
 					<text class="about-text">{{ t('settings.aboutText') }}</text>
@@ -181,7 +201,7 @@
 				</view>
 
 				<view class="logout-row" @click="askLogout">
-					<image class="logout-icon" src="/static/icons/ui-logout-light.png" />
+					<image class="logout-icon" :src="ic('/static/icons/ui-logout-light.png')" />
 					<text class="logout-text">{{ t('settings.logout') }}</text>
 				</view>
 
@@ -208,7 +228,7 @@
 						<text class="currency-code">{{ item.code }}</text>
 					</view>
 					<view v-if="prefs.baseCurrency == item.code" class="currency-check">
-						<image class="icon-16" src="/static/icons/ui-check-light.png" />
+						<image class="icon-16" :src="ic('/static/icons/ui-check-light.png')" />
 					</view>
 				</view>
 				<view class="sheet-bottom"></view>
@@ -222,12 +242,12 @@
 				<text class="sheet-sub">{{ t('profile.avatarSub') }}</text>
 				<view class="profile-action" @click="pickAvatar('camera')">
 					<text class="profile-action-text">{{ t('profile.camera') }}</text>
-					<image class="chevron" src="/static/icons/ui-right-light.png" />
+					<image class="chevron" :src="ic('/static/icons/ui-right-light.png')" />
 				</view>
 				<view class="divider pref-divider"></view>
 				<view class="profile-action" @click="pickAvatar('album')">
 					<text class="profile-action-text">{{ t('profile.album') }}</text>
-					<image class="chevron" src="/static/icons/ui-right-light.png" />
+					<image class="chevron" :src="ic('/static/icons/ui-right-light.png')" />
 				</view>
 				<view v-if="session.avatar.length > 0 || session.avatarUrl.length > 0">
 					<view class="divider pref-divider"></view>
@@ -296,6 +316,7 @@
 </template>
 
 <script setup lang="uts">
+	import { tc, ic, applyNativeTheme, chooseTheme } from '@/utils/theme.uts'
 	import { computed, ref } from 'vue'
 	import AuroraBg from '@/components/aurora-bg.uvue'
 	import { t } from '@/i18n/index.uts'
@@ -313,6 +334,7 @@
 	import { CURRENCIES, currencyByCode, currencyName } from '@/constants/currencies.uts'
 	import { CurrencyDef } from '@/types/models.uts'
 	import { APP_VERSION, SUBSCRIBE_TEMPLATE_ID } from '@/constants/config.uts'
+	import { makeBackSwipe } from '@/utils/swipe.uts'
 
 	const sheetOpen = ref(false)
 	const logoutOpen = ref(false)
@@ -326,6 +348,7 @@
 	const MEDIA_CONSENT_KEY = 'mint_media_consent_v1'
 
 	onPageShow(() => {
+		applyNativeTheme()
 		if (!session.isLoggedIn) {
 			uni.reLaunch({
 				url: '/pages/login/login'
@@ -375,6 +398,30 @@
 
 	function goBack() : void {
 		uni.navigateBack()
+	}
+
+	// 右滑返回：五个弹层任开其一、或本来就没有上一页（Web 直接访问该路由）时不起手势
+	const back = makeBackSwipe(() : boolean => {
+		if (sheetOpen.value || avatarSheetOpen.value || mediaConsentOpen.value || nameOpen.value || logoutOpen.value) return false
+		return getCurrentPages().length > 1
+	}, () : void => {
+		goBack()
+	})
+
+	function swipeStyle() : string {
+		return back.style()
+	}
+
+	function swipeStart(e : TouchEvent) : void {
+		back.onStart(e)
+	}
+
+	function swipeMove(e : TouchEvent) : void {
+		back.onMove(e)
+	}
+
+	function swipeEnd(e : TouchEvent) : void {
+		back.onEnd(e)
 	}
 
 	function chooseLocale(next : string) : void {
@@ -1329,4 +1376,236 @@
 		color: rgba(234,242,237,0.46);
 		margin-top: 14px;
 	}
-</style>
+
+	
+	
+	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
+.theme-light .back-btn {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .page-title {
+  color: #1d211c;
+}
+
+.theme-light .page-sub {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .version-pill {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .version-pill-text {
+  color: rgba(29,33,28,0.55);
+}
+
+.theme-light .profile-orb {
+  background-color: rgba(20,116,82,0.064);
+}
+
+.theme-light .avatar-big-letter {
+  color: #1d211c;
+}
+
+.theme-light .avatar-badge {
+  box-shadow: 0 0 0 2px rgba(23,48,36,0.13);
+}
+
+.theme-light .profile-action-text {
+  color: #1d211c;
+}
+
+.theme-light .profile-action-danger {
+  color: #be4a28;
+}
+
+.theme-light .name-input {
+  background-color: rgba(25,45,36,0.055);
+  color: #1d211c;
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .name-placeholder {
+  color: rgba(29,33,28,0.34);
+}
+
+.theme-light .profile-name {
+  color: #1d211c;
+}
+
+.theme-light .profile-status {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .member-pill {
+  background-color: rgba(20,116,82,0.096);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.088);
+}
+
+.theme-light .member-pill-text {
+  color: #147452;
+}
+
+.theme-light .profile-foot-text {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .profile-foot-code {
+  color: rgba(29,33,28,0.3);
+}
+
+.theme-light .section-title {
+  color: #1d211c;
+}
+
+.theme-light .pref-icon {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .pref-title {
+  color: #1d211c;
+}
+
+.theme-light .pref-sub {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .pref-value {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .seg {
+  background-color: rgba(25,45,36,0.055);
+}
+
+.theme-light .seg-item-active {
+  background-color: rgba(20,116,82,0.128);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.121);
+}
+
+.theme-light .seg-text {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .seg-text-active {
+  color: #147452;
+}
+
+.theme-light .toggle {
+  background-color: rgba(25,45,36,0.1);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .knob {
+  background-color: #ffffff;
+  box-shadow: 0 2px 5px rgba(23,48,36,0.073);
+}
+
+.theme-light .refresh-icon {
+  background-color: rgba(20,116,82,0.096);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.088);
+}
+
+.theme-light .about-name {
+  color: #1d211c;
+}
+
+.theme-light .about-version {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .about-badge {
+  background-color: rgba(171,99,24,0.096);
+  box-shadow: inset 0 0 0 1px rgba(171,99,24,0.088);
+}
+
+.theme-light .about-text {
+  color: rgba(29,33,28,0.55);
+}
+
+.theme-light .about-thanks {
+  color: rgba(29,33,28,0.32);
+}
+
+.theme-light .logout-row {
+  background-color: rgba(190,74,40,0.096);
+  box-shadow: inset 0 0 0 1px rgba(190,74,40,0.088);
+}
+
+.theme-light .logout-text {
+  color: #be4a28;
+}
+
+.theme-light .sheet-title {
+  color: #1d211c;
+}
+
+.theme-light .sheet-sub {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .currency-tile {
+  background-color: rgba(25,45,36,0.055);
+}
+
+.theme-light .currency-symbol {
+  color: rgba(29,33,28,0.55);
+}
+
+.theme-light .currency-symbol-active {
+  color: #1d211c;
+}
+
+.theme-light .currency-name {
+  color: #1d211c;
+}
+
+.theme-light .currency-code {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .currency-check {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .dialog-title {
+  color: #1d211c;
+}
+
+.theme-light .dialog-msg {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .dialog-btn-ghost {
+  background-color: rgba(255,255,255,0.92);
+}
+
+.theme-light .dialog-btn-ghost-text {
+  color: #1d211c;
+}
+
+.theme-light .dialog-btn-mint {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 6px 18px rgba(20,116,82,0.132);
+}
+
+.theme-light .dialog-btn-mint-text {
+  color: #1d211c;
+}
+
+.theme-light .dialog-btn-danger {
+  background-color: rgba(190,74,40,0.096);
+}
+
+.theme-light .dialog-btn-danger-text {
+  color: #be4a28;
+}
+
+.theme-light .loading-text {
+  color: rgba(29,33,28,0.46);
+}
+	</style>

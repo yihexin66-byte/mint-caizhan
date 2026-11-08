@@ -63,9 +63,14 @@ function categoryLabel (categoryId, locale) {
   return locale === 'en' ? item.en : item.zh
 }
 
+/* 订阅消息 amount 类型只接受「1 个币种符号 + 10 位以内数字（可带小数）」，
+   原来的 "USD 100.00" 会被判成参数非法（47003），所以这里一律换成单符号前缀。
+   HKD/SGD 的官方符号都是 $，与 USD 重合，币种信息靠「账户阈值」所在预算自己表达。 */
+const CURRENCY_SYMBOLS = { CNY: '\u00A5', USD: '$', EUR: '\u20AC', JPY: '\u00A5', GBP: '\u00A3', HKD: '$', SGD: '$' }
+
 function moneyText (value, currency) {
   const fixed = (Math.round(value * 100) / 100).toFixed(2)
-  return (currency === 'CNY' ? '\u00A5' : currency + ' ') + fixed
+  return (CURRENCY_SYMBOLS[currency] || CURRENCY_SYMBOLS.CNY) + fixed
 }
 
 function truncate (text, max) {
@@ -108,11 +113,16 @@ async function fetchAccessToken () {
 async function sendSubscribeMessage (accessToken, settings, budget, spent) {
   const keys = config.SUBSCRIBE_DATA_KEYS
   const locale = settings.locale === 'en' ? 'en' : 'zh'
+  const limit = Number(budget.amount)
+  const pct = limit > 0 ? Math.round(spent / limit * 100) : 100
   const data = {}
-  data[keys.title] = { value: truncate(config.ALERT_TITLE, 20) }
-  data[keys.category] = { value: truncate(categoryLabel(budget.categoryId, locale), 20) }
-  data[keys.spent] = { value: moneyText(spent, budget.currency) }
-  data[keys.limit] = { value: moneyText(Number(budget.amount), budget.currency) }
+  // 备注 thing：20 个以内字符
+  data[keys.note] = { value: truncate(locale === 'en' ? pct + '% used' : config.ALERT_TITLE + '：已用 ' + pct + '%', 20) }
+  // 预算类型 phrase：只收 5 个以内汉字，英文分类名（Food/Transport）会被拒，固定取中文。
+  data[keys.type] = { value: truncate(categoryLabel(budget.categoryId, 'zh'), 5) }
+  // 剩余预算 / 账户阈值 amount：超支时剩余按 0 计，避免出现负数金额。
+  data[keys.remaining] = { value: moneyText(Math.max(0, limit - spent), budget.currency) }
+  data[keys.threshold] = { value: moneyText(limit, budget.currency) }
 
   const res = await uniCloud.httpclient.request(SEND_URL + '?access_token=' + accessToken, {
     method: 'POST',

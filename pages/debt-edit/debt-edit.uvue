@@ -1,25 +1,25 @@
 <template>
-	<view class="page">
+	<view :class="tc('page')">
 		<aurora-bg level="low" />
 		<view class="status-spacer"></view>
-		<view class="page-content">
+		<view class="page-content" :style="swipeStyle()" @touchstart="swipeStart" @touchmove="swipeMove" @touchend="swipeEnd" @touchcancel="swipeEnd">
 			<view class="topbar enter-fade">
 				<view class="icon-btn" @click="goBack">
-					<image class="icon-18" src="/static/icons/ui-back-light.png" />
+					<image class="icon-18" :src="ic('/static/icons/ui-back-light.png')" />
 				</view>
 				<view class="head-center">
 					<text class="page-title">{{ pageTitle }}</text>
 					<text class="page-sub">{{ t('debts.subtitle') }}</text>
 				</view>
 				<view v-if="isEditing && !settled" class="icon-btn" @click="askDelete">
-					<image class="icon-18" src="/static/icons/ui-trash-light.png" />
+					<image class="icon-18" :src="ic('/static/icons/ui-trash-light.png')" />
 				</view>
 				<view v-else class="icon-btn-space"></view>
 			</view>
 
 			<view v-if="settled" class="linked-banner enter-rise enter-d1">
 				<view class="linked-icon">
-					<image class="icon-18" src="/static/icons/ui-shield-light.png" />
+					<image class="icon-18" :src="ic('/static/icons/ui-shield-light.png')" />
 				</view>
 				<view class="grow">
 					<text class="linked-title">{{ t('debts.paid') }}</text>
@@ -29,11 +29,11 @@
 
 			<view v-if="!settled" class="type-switch enter-rise enter-d1">
 				<view :class="direction == 'receivable' ? 'type-item type-item-active' : 'type-item'" @click="setDirection('receivable')">
-					<image :class="direction == 'receivable' ? 'type-icon type-icon-active' : 'type-icon'" src="/static/icons/ui-arrow-down-light.png" />
+					<image :class="direction == 'receivable' ? 'type-icon type-icon-active' : 'type-icon'" :src="ic('/static/icons/ui-arrow-down-light.png')" />
 					<text :class="direction == 'receivable' ? 'type-text type-text-active' : 'type-text'">{{ t('debts.receivable') }}</text>
 				</view>
 				<view :class="direction == 'payable' ? 'type-item type-item-active' : 'type-item'" @click="setDirection('payable')">
-					<image :class="direction == 'payable' ? 'type-icon type-icon-active' : 'type-icon'" src="/static/icons/ui-arrow-up-light.png" />
+					<image :class="direction == 'payable' ? 'type-icon type-icon-active' : 'type-icon'" :src="ic('/static/icons/ui-arrow-up-light.png')" />
 					<text :class="direction == 'payable' ? 'type-text type-text-active' : 'type-text'">{{ t('debts.payable') }}</text>
 				</view>
 			</view>
@@ -61,7 +61,7 @@
 					<text class="amount-label">{{ t('debtEdit.amount') }}</text>
 					<view class="currency-chip" @click="openCurrency">
 						<text class="currency-chip-code">{{ currency }}</text>
-						<image class="currency-chip-icon" src="/static/icons/ui-down.png" />
+						<image class="currency-chip-icon" :src="ic('/static/icons/ui-down.png')" />
 					</view>
 				</view>
 				<view class="row items-end amount-line">
@@ -83,17 +83,17 @@
 				<picker class="detail-picker" mode="date" :value="dateValue" :disabled="settled" @change="onDateChange">
 					<view class="detail-row">
 						<view class="detail-icon">
-							<image class="icon-18" src="/static/icons/ui-calendar-light.png" />
+							<image class="icon-18" :src="ic('/static/icons/ui-calendar-light.png')" />
 						</view>
 						<text class="detail-label">{{ t('debtEdit.dueDate') }}</text>
 						<text class="detail-value">{{ dateDisplay }}</text>
-						<image class="detail-arrow" src="/static/icons/ui-right-light.png" />
+						<image class="detail-arrow" :src="ic('/static/icons/ui-right-light.png')" />
 					</view>
 				</picker>
 				<view class="divider"></view>
 				<view class="detail-row">
 					<view class="detail-icon">
-						<image class="icon-18" src="/static/icons/ui-edit-light.png" />
+						<image class="icon-18" :src="ic('/static/icons/ui-edit-light.png')" />
 					</view>
 					<text class="detail-label">{{ t('debtEdit.note') }}</text>
 					<input
@@ -108,12 +108,12 @@
 			</view>
 
 			<view v-if="!settled" class="btn btn-mint save-btn enter-rise enter-d5" hover-class="pressed" @click="save">
-				<image class="save-icon" src="/static/icons/ui-check.png" />
+				<image class="save-icon" :src="ic('/static/icons/ui-check.png')" />
 				<text class="btn-mint-text">{{ t('debtEdit.save') }}</text>
 			</view>
 
 			<view v-if="isEditing && !settled" class="delete-row" @click="askDelete">
-				<image class="delete-icon" src="/static/icons/ui-trash-light.png" />
+				<image class="delete-icon" :src="ic('/static/icons/ui-trash-light.png')" />
 				<text class="delete-text">{{ t('common.delete') }}</text>
 			</view>
 
@@ -133,7 +133,7 @@
 						<text class="currency-code">{{ item.code }}</text>
 					</view>
 					<view v-if="currency == item.code" class="currency-check">
-						<image class="currency-check-icon" src="/static/icons/ui-check.png" />
+						<image class="currency-check-icon" :src="ic('/static/icons/ui-check.png')" />
 					</view>
 				</view>
 			</view>
@@ -142,7 +142,7 @@
 		<view v-if="deleteOpen" class="modal-mask modal-mask-center">
 			<view class="dialog">
 				<view class="dialog-icon">
-					<image class="icon-20" src="/static/icons/ui-trash-light.png" />
+					<image class="icon-20" :src="ic('/static/icons/ui-trash-light.png')" />
 				</view>
 				<text class="dialog-title">{{ t('debtEdit.deleteTitle') }}</text>
 				<text class="dialog-msg">{{ t('debtEdit.deleteMsg') }}</text>
@@ -160,6 +160,7 @@
 </template>
 
 <script setup lang="uts">
+	import { tc, ic, applyNativeTheme } from '@/utils/theme.uts'
 	import { computed, ref, watch } from 'vue'
 	import AuroraBg from '@/components/aurora-bg.uvue'
 	import { t } from '@/i18n/index.uts'
@@ -170,6 +171,7 @@
 	import { CURRENCIES, currencyByCode, currencyName } from '@/constants/currencies.uts'
 	import { dateLabelWithWeek, nextDaysTs, parseDateInput, toDateInput } from '@/utils/date.uts'
 	import { convertAmount, formatCurrency, parseAmount, trimAmountInput } from '@/utils/money.uts'
+	import { makeBackSwipe } from '@/utils/swipe.uts'
 
 	const direction = ref('receivable')
 	const counterparty = ref('')
@@ -238,6 +240,7 @@
 	})
 
 	onPageShow(() => {
+		applyNativeTheme()
 		if (!session.isLoggedIn) {
 			uni.reLaunch({
 				url: '/pages/login/login'
@@ -396,6 +399,30 @@
 				})
 			}
 		})
+	}
+
+	// 右滑返回：币种面板/删除确认打开时不起手势；与返回箭头一致，不做二次确认
+	const back = makeBackSwipe(() : boolean => {
+		if (currencyOpen.value || deleteOpen.value) return false
+		return getCurrentPages().length > 1
+	}, () : void => {
+		goBack()
+	})
+
+	function swipeStyle() : string {
+		return back.style()
+	}
+
+	function swipeStart(e : TouchEvent) : void {
+		back.onStart(e)
+	}
+
+	function swipeMove(e : TouchEvent) : void {
+		back.onMove(e)
+	}
+
+	function swipeEnd(e : TouchEvent) : void {
+		back.onEnd(e)
 	}
 </script>
 
@@ -565,7 +592,7 @@
 		overflow: hidden;
 		position: relative;
 		flex-direction: column;
-		box-shadow: inset 0 0 0 1px rgba(169,237,203,0.17), inset 0 1px 0 rgba(255,255,255,0.22), 0 22px 48px rgba(0,0,0,0.48);
+		box-shadow: inset 0 0 0 1px rgba(169,237,203,0.17), inset 0 1px 0 rgba(255,255,255,0.22);
 	}
 
 	.amount-orbit {
@@ -867,4 +894,184 @@
 		font-weight: 700;
 		color: #F08A70;
 	}
-</style>
+
+	
+	
+	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
+.theme-light .page-title {
+  color: #1d211c;
+}
+
+.theme-light .page-sub {
+  color: rgba(29,33,28,0.4);
+}
+
+.theme-light .linked-banner {
+  background-color: rgba(20,116,82,0.056);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.077);
+}
+
+.theme-light .linked-icon {
+  background-color: rgba(20,116,82,0.096);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.099);
+}
+
+.theme-light .linked-title {
+  color: #1d211c;
+}
+
+.theme-light .linked-sub {
+  color: rgba(29,33,28,0.52);
+}
+
+.theme-light .type-switch {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .type-item-active {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .type-text {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .type-text-active {
+  color: #1d211c;
+}
+
+.theme-light .party-avatar-in {
+  background-color: rgba(20,116,82,0.096);
+}
+
+.theme-light .party-avatar-out {
+  background-color: rgba(171,99,24,0.096);
+}
+
+.theme-light .party-avatar-text {
+  color: #147452;
+}
+
+.theme-light .party-input {
+  color: #1d211c;
+}
+
+.theme-light .party-placeholder {
+  color: rgba(29,33,28,0.28);
+}
+
+.theme-light .amount-card {
+  background-color: rgba(255,255,255,0.72);
+  background-image: radial-gradient(125% 115% at 94% -12%, rgba(20,116,82,0.192) 0%, rgba(20,116,82,0.048) 42%, rgba(255,255,255,0.02) 68%, rgba(255,255,255,0.05) 100%);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.094), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .amount-orbit {
+  border-color: rgba(25,45,36,0.092);
+}
+
+.theme-light .amount-label {
+  color: rgba(29,33,28,0.58);
+}
+
+.theme-light .currency-chip {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 4px 12px rgba(20,116,82,0.11);
+}
+
+.theme-light .currency-chip-code {
+  color: #1d211c;
+}
+
+.theme-light .amount-symbol {
+  color: rgba(29,33,28,0.7);
+}
+
+.theme-light .amount-input {
+  color: #1d211c;
+}
+
+.theme-light .amount-placeholder {
+  color: rgba(29,33,28,0.22);
+}
+
+.theme-light .converted-hint {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .detail-icon {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .detail-label {
+  color: #1d211c;
+}
+
+.theme-light .detail-value {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .detail-input {
+  color: #1d211c;
+}
+
+.theme-light .detail-placeholder {
+  color: rgba(29,33,28,0.32);
+}
+
+.theme-light .delete-text {
+  color: #be4a28;
+}
+
+.theme-light .sheet-title {
+  color: #1d211c;
+}
+
+.theme-light .currency-badge {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .currency-badge-symbol {
+  color: #1d211c;
+}
+
+.theme-light .currency-name {
+  color: #1d211c;
+}
+
+.theme-light .currency-code {
+  color: rgba(29,33,28,0.4);
+}
+
+.theme-light .dialog-icon {
+  background-color: rgba(190,74,40,0.096);
+  box-shadow: inset 0 0 0 1px rgba(190,74,40,0.088);
+}
+
+.theme-light .dialog-title {
+  color: #1d211c;
+}
+
+.theme-light .dialog-msg {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .dialog-btn-ghost {
+  background-color: rgba(255,255,255,0.92);
+}
+
+.theme-light .dialog-btn-ghost-text {
+  color: #1d211c;
+}
+
+.theme-light .dialog-btn-danger {
+  background-color: rgba(190,74,40,0.096);
+}
+
+.theme-light .dialog-btn-danger-text {
+  color: #be4a28;
+}
+	</style>

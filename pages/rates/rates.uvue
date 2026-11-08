@@ -1,12 +1,12 @@
 <template>
-	<view class="page">
+	<view :class="tc('page')">
 		<aurora-bg level="mid" />
 		<view class="status-spacer"></view>
-		<view class="page-content">
+		<view class="page-content" :style="swipeStyle()" @touchstart="swipeStart" @touchmove="swipeMove" @touchend="swipeEnd" @touchcancel="swipeEnd">
 			<view class="topbar enter-fade">
 				<view class="row items-center">
 					<view class="back-btn" @click="goBack">
-						<image class="icon-18" src="/static/icons/ui-back-light.png" />
+						<image class="icon-18" :src="ic('/static/icons/ui-back-light.png')" />
 					</view>
 					<view class="head-left">
 						<text class="page-title">{{ t('rates.title') }}</text>
@@ -83,19 +83,19 @@
 			</view>
 
 			<view class="btn btn-mint save-btn" @click="saveRates">
-				<image class="save-icon" src="/static/icons/ui-check.png" />
+				<image class="save-icon" :src="ic('/static/icons/ui-check.png')" />
 				<text class="btn-mint-text save-text">{{ t('rates.save') }}</text>
 			</view>
 
 			<view class="live-row" @click="refreshRates">
 				<view :class="quoteLoading ? 'live-icon-wrap spinning' : 'live-icon-wrap'">
-					<image class="live-icon" src="/static/icons/ui-swap-light.png" />
+					<image class="live-icon" :src="ic('/static/icons/ui-swap-light.png')" />
 				</view>
 				<view class="grow live-main">
 					<text class="live-title">{{ quoteLoading ? t('rates.fetching') : t('rates.liveRefresh') }}</text>
 					<text class="live-sub">{{ ratesUpdatedText }}</text>
 				</view>
-				<image class="live-chevron" src="/static/icons/ui-right-light.png" />
+				<image class="live-chevron" :src="ic('/static/icons/ui-right-light.png')" />
 			</view>
 
 			<view class="reset-row reset-row-secondary" @click="askReset">
@@ -151,6 +151,7 @@
 </template>
 
 <script setup lang="uts">
+	import { tc, ic, applyNativeTheme } from '@/utils/theme.uts'
 	import { computed, ref } from 'vue'
 	import AuroraBg from '@/components/aurora-bg.uvue'
 	import { t } from '@/i18n/index.uts'
@@ -162,6 +163,7 @@
 	import { groupDateKey } from '@/utils/date.uts'
 	import { cloudLatestRates } from '@/services/cloud.uts'
 	import { Rate, RatesSnapshot } from '@/types/models.uts'
+	import { makeBackSwipe } from '@/utils/swipe.uts'
 
 	const META_KEY = 'mint_rates_meta'
 	const CHECK_KEY = 'mint_rates_check_day'
@@ -252,6 +254,7 @@
 	loadMeta()
 
 	onPageShow(() => {
+		applyNativeTheme()
 		if (!session.isLoggedIn) {
 			uni.reLaunch({
 				url: '/pages/login/login'
@@ -388,6 +391,30 @@
 		uni.navigateBack()
 	}
 
+	// 右滑返回：取数面板/重置确认打开时不起手势
+	const back = makeBackSwipe(() : boolean => {
+		if (quoteOpen.value || resetOpen.value) return false
+		return getCurrentPages().length > 1
+	}, () : void => {
+		goBack()
+	})
+
+	function swipeStyle() : string {
+		return back.style()
+	}
+
+	function swipeStart(e : TouchEvent) : void {
+		back.onStart(e)
+	}
+
+	function swipeMove(e : TouchEvent) : void {
+		back.onMove(e)
+	}
+
+	function swipeEnd(e : TouchEvent) : void {
+		back.onEnd(e)
+	}
+
 	function onRateInput(index : number, event : UniInputEvent) : void {
 		const text = trimAmountInput(event.detail.value)
 		rows.value[index].text = text
@@ -502,7 +529,7 @@
 		overflow: hidden;
 		position: relative;
 		flex-direction: column;
-		box-shadow: inset 0 0 0 1px rgba(169,237,203,0.18), inset 0 1px 0 rgba(255,255,255,0.24), 0 22px 48px rgba(0,0,0,0.50);
+		box-shadow: inset 0 0 0 1px rgba(169,237,203,0.18), inset 0 1px 0 rgba(255,255,255,0.24);
 	}
 
 	.hero-orbit {
@@ -958,4 +985,228 @@
 		font-weight: 700;
 		color: #F4F1E9;
 	}
-</style>
+
+	
+	
+	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
+.theme-light .back-btn {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .page-title {
+  color: #1d211c;
+}
+
+.theme-light .page-sub {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .base-pill {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .base-pill-text {
+  color: rgba(29,33,28,0.55);
+}
+
+.theme-light .rate-hero {
+  background-color: rgba(255,255,255,0.72);
+  background-image: radial-gradient(125% 115% at 94% -12%, rgba(20,116,82,0.208) 0%, rgba(20,116,82,0.056) 42%, rgba(255,255,255,0.02) 68%, rgba(255,255,255,0.055) 100%);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.099), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .hero-orbit {
+  border-color: rgba(25,45,36,0.104);
+}
+
+.theme-light .hero-tile {
+  background-color: rgba(20,116,82,0.112);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.11), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .hero-tile-text {
+  color: #147452;
+}
+
+.theme-light .hero-label {
+  color: #1d211c;
+}
+
+.theme-light .hero-sub {
+  color: rgba(29,33,28,0.5);
+}
+
+.theme-light .hero-value {
+  color: #1d211c;
+}
+
+.theme-light .hero-value-unit {
+  color: rgba(29,33,28,0.45);
+}
+
+.theme-light .hero-divider {
+  background-color: rgba(25,45,36,0.1);
+}
+
+.theme-light .hero-quote {
+  color: #147452;
+}
+
+.theme-light .hero-quote-label {
+  color: rgba(29,33,28,0.4);
+}
+
+.theme-light .hero-hint {
+  color: rgba(29,33,28,0.4);
+}
+
+.theme-light .section-title {
+  color: #1d211c;
+}
+
+.theme-light .section-sub {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .caption-tag {
+  background-color: rgba(20,116,82,0.096);
+}
+
+.theme-light .caption-tag-text {
+  color: #147452;
+}
+
+.theme-light .rate-tile {
+  background-color: rgba(25,45,36,0.055);
+}
+
+.theme-light .rate-symbol {
+  color: rgba(29,33,28,0.7);
+}
+
+.theme-light .rate-code {
+  color: #1d211c;
+}
+
+.theme-light .base-tag {
+  background-color: rgba(20,116,82,0.096);
+}
+
+.theme-light .base-tag-text {
+  color: #147452;
+}
+
+.theme-light .rate-name {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .rate-hint {
+  color: rgba(29,33,28,0.3);
+}
+
+.theme-light .rate-input-box {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .rate-input {
+  color: #1d211c;
+}
+
+.theme-light .rate-placeholder {
+  color: rgba(29,33,28,0.26);
+}
+
+.theme-light .rate-unit {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .live-row {
+  background-color: rgba(20,116,82,0.056);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.077), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .live-icon-wrap {
+  background-color: rgba(20,116,82,0.112);
+}
+
+.theme-light .live-title {
+  color: #147452;
+}
+
+.theme-light .live-sub {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .reset-text-secondary {
+  color: rgba(29,33,28,0.34);
+}
+
+.theme-light .quote-list {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .quote-code {
+  color: rgba(29,33,28,0.68);
+}
+
+.theme-light .quote-value {
+  color: #1d211c;
+}
+
+.theme-light .quote-flat {
+  color: rgba(29,33,28,0.36);
+}
+
+.theme-light .quote-up {
+  color: #be4a28;
+}
+
+.theme-light .quote-down {
+  color: #147452;
+}
+
+.theme-light .quote-source {
+  color: rgba(29,33,28,0.4);
+}
+
+.theme-light .reset-row {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .reset-text {
+  color: rgba(29,33,28,0.55);
+}
+
+.theme-light .rate-foot-text {
+  color: rgba(29,33,28,0.32);
+}
+
+.theme-light .dialog-title {
+  color: #1d211c;
+}
+
+.theme-light .dialog-msg {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .dialog-btn-ghost {
+  background-color: rgba(255,255,255,0.92);
+}
+
+.theme-light .dialog-btn-ghost-text {
+  color: #1d211c;
+}
+
+.theme-light .dialog-btn-dark {
+  background-color: rgba(255,255,255,0.92);
+}
+
+.theme-light .dialog-btn-dark-text {
+  color: #1d211c;
+}
+	</style>

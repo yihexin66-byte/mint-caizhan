@@ -1,5 +1,5 @@
 <template>
-	<view class="tab-view">
+	<view :class="tc('tab-view')">
 		<view class="page-content">
 			<view class="topbar enter-fade">
 				<view class="head-left">
@@ -7,7 +7,7 @@
 					<text class="page-sub">{{ t('records.subtitle') }}</text>
 				</view>
 				<view class="quick-add" @click="addEntry">
-					<image class="quick-add-icon" src="/static/icons/ui-plus-ink.png" />
+					<image class="quick-add-icon" :src="ic('/static/icons/ui-plus-ink.png')" />
 					<text class="quick-add-text">{{ t('records.add') }}</text>
 				</view>
 			</view>
@@ -20,7 +20,7 @@
 			</view>
 
 			<view v-if="!ledger.loaded" class="loading-wrap">
-				<image class="logo-40" src="/static/icons/logo-light.png" />
+				<image class="logo-40" :src="ic('/static/icons/logo-light.png')" />
 				<text class="loading-text">{{ ledger.error.length > 0 ? t('common.networkError') : t('common.loading') }}</text>
 			</view>
 
@@ -71,7 +71,7 @@
 						:title="t('records.empty')"
 						:subtitle="t('records.emptySub')"
 						:action="t('records.add')"
-						icon="/static/icons/logo-light.png"
+						:icon="ic('/static/icons/logo-light.png')"
 						@action="addEntry"
 					/>
 				</view>
@@ -92,7 +92,7 @@
 				</view>
 
 				<view class="month-quote">
-					<image class="month-quote-icon" src="/static/icons/ui-sparkles-light.png" />
+					<image class="month-quote-icon" :src="ic('/static/icons/ui-sparkles-light.png')" />
 					<text class="month-quote-text">{{ t('records.thisMonth') }}</text>
 				</view>
 
@@ -103,6 +103,7 @@
 </template>
 
 <script setup lang="uts">
+	import { tc, ic } from '@/utils/theme.uts'
 	import { computed, onMounted, ref } from 'vue'
 	import MonthSwitch from '@/components/month-switch.uvue'
 	import TxRow from '@/components/tx-row.uvue'
@@ -438,4 +439,76 @@
 		color: rgba(234,242,237,0.46);
 		margin-top: 14px;
 	}
-</style>
+
+	
+	
+	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
+.theme-light .page-title {
+  color: #1d211c;
+}
+
+.theme-light .page-sub {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .quick-add {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 6px 18px rgba(20,116,82,0.154);
+}
+
+.theme-light .quick-add-text {
+  color: #1d211c;
+}
+
+.theme-light .count-pill {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .count-pill-text {
+  color: rgba(29,33,28,0.55);
+}
+
+.theme-light .summary-col-mid {
+  border-left-color: rgba(25,45,36,0.104);
+}
+
+.theme-light .summary-col-right {
+  border-left-color: rgba(25,45,36,0.104);
+}
+
+.theme-light .dot-ink {
+  background-color: rgba(29,33,28,0.55);
+}
+
+.theme-light .summary-label {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .summary-value {
+  color: #1d211c;
+}
+
+.theme-light .flow-track {
+  background-color: rgba(171,99,24,0.176);
+}
+
+.theme-light .flow-expense {
+  background-color: #c57a28;
+}
+
+.theme-light .day-label {
+  color: rgba(29,33,28,0.64);
+}
+
+.theme-light .day-count {
+  color: rgba(29,33,28,0.38);
+}
+
+.theme-light .month-quote-text {
+  color: rgba(29,33,28,0.38);
+}
+
+.theme-light .loading-text {
+  color: rgba(29,33,28,0.46);
+}
+	</style>

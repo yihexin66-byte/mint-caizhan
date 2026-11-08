@@ -1,5 +1,5 @@
 <template>
-	<view class="bar-chart">
+	<view :class="tc('bar-chart')">
 		<view class="bar-column" v-for="(item, index) in props.items" :key="index">
 			<view class="bar-track">
 				<view :class="item.highlight ? 'bar-fill bar-fill-active' : 'bar-fill'" :style="'height: ' + barHeight(item.value) + 'px; animation-delay: ' + (160 + index * 55) + 'ms'"></view>
@@ -10,6 +10,7 @@
 </template>
 
 <script setup lang="uts">
+	import { tc } from '@/utils/theme.uts'
 	import { computed, PropType } from 'vue'
 	import { BarItem } from '@/types/models.uts'
 
@@ -104,4 +105,25 @@
 		color: #F2F6F1;
 		font-weight: 700;
 	}
-</style>
+
+	
+	
+	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
+.theme-light .bar-fill {
+  background-color: rgba(171,99,24,0.192);
+  background-image: linear-gradient(180deg, rgba(197,122,40,0.52) 0%, rgba(171,99,24,0.128) 100%);
+  box-shadow: inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .bar-fill-active {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 0 18px rgba(20,116,82,0.154);
+}
+
+.theme-light .bar-label {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .bar-label-active {
+  color: #1d211c;
+}
+	</style>

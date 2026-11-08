@@ -12,7 +12,7 @@ export const DEFAULT_ALERT_AT = 80
  * 申请模板后，把同一个 ID 填到这里和 uniCloud-alipay/cloudfunctions/mint-core/config.js。
  * 留空时，小程序会隐藏真实订阅能力，仅保留站内提醒。
  */
-export const SUBSCRIBE_TEMPLATE_ID = ''
+export const SUBSCRIBE_TEMPLATE_ID = 'Iw5K3uW1Wmyr5ZfnlF4IOabJS0-vQTS0_AO36e0ejX0'
 
 /** 订阅消息点击后跳转的小程序页面。 */
 export const SUBSCRIBE_PAGE = 'pages/shell/shell?tab=budgets'

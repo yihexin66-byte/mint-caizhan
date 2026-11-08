@@ -18,17 +18,18 @@ module.exports = {
   SUBSCRIBE_PAGE: 'pages/shell/shell?tab=budgets',
 
   /**
-   * 订阅消息 data 字段键（按模板修改）。
-   * title:    提醒标题
-   * category: 预算对象（分类名或「本月总预算」）
-   * spent:    本月已用金额
-   * limit:    预算上限
+   * 订阅消息 data 字段键（按模板详情页的实际键位修改，不是顺序编号）。
+   * 下面是本仓库选用的公共模板「记账预算提醒」（模板编号 3711，一次性订阅）：
+   * note:      thing4   备注，20 个以内字符
+   * type:      phrase2  预算类型，只收 5 个以内汉字（所以云函数固定发中文分类名）
+   * remaining: amount3  剩余预算，1 个币种符号 + 数字
+   * threshold: amount6  账户阈值（预算上限）
    */
   SUBSCRIBE_DATA_KEYS: {
-    title: 'thing1',
-    category: 'thing2',
-    spent: 'amount3',
-    limit: 'amount4'
+    note: 'thing4',
+    type: 'phrase2',
+    remaining: 'amount3',
+    threshold: 'amount6'
   },
 
   /**

@@ -1,12 +1,33 @@
 import { nextTick, reactive } from 'vue'
 
+// Tab 的线性顺序：左滑=下一个，右滑=上一个，靠它算邻居和到头时的橡皮筋。
+export const TAB_ORDER : string[] = ['home', 'records', 'stats', 'budgets']
+
 export type UiState = {
 	activeTab : string
+	// 弹层（预算编辑器、删除确认、各页 action sheet）打开时置位，
+	// 手指在弹层上左右划不该被壳层当成切 Tab。
+	swipeLock : boolean
 }
 
 export const ui = reactive({
-	activeTab: 'home'
+	activeTab: 'home',
+	swipeLock: false
 } as UiState)
+
+export function tabIndex(key : string) : number {
+	for (let i = 0; i < TAB_ORDER.length; i++) {
+		if (TAB_ORDER[i] == key) return i
+	}
+	return 0
+}
+
+// dir：-1=右滑去上一个，1=左滑去下一个；越界返回空串，表示这个方向没去处
+export function neighborTab(key : string, dir : number) : string {
+	const target = tabIndex(key) + dir
+	if (target < 0 || target >= TAB_ORDER.length) return ''
+	return TAB_ORDER[target]
+}
 
 export function openTab(key : string) : void {
 	if (key != ui.activeTab) {
@@ -17,5 +38,17 @@ export function openTab(key : string) : void {
 			scrollTop: 0,
 			duration: 0
 		})
+	})
+}
+
+// 滑动切换专用：先把页面滚回顶部，再换视图，最后才清掉预览层，
+// 顺序反了会闪过一帧上一页的滚动位置。
+export function commitTab(key : string) : void {
+	if (key != ui.activeTab) {
+		ui.activeTab = key
+	}
+	uni.pageScrollTo({
+		scrollTop: 0,
+		duration: 0
 	})
 }

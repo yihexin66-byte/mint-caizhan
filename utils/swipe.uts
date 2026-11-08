@@ -1,0 +1,236 @@
+// 滑动切换手势：壳层 Tab 左右滑、子页面右滑返回共用同一套判定与位移算法。
+// 分工：SwipeGesture 只管"手指怎么动的"（轴锁定、速度采样、节流），
+// 位移到多少、切到哪一页由使用方通过 mapper 决定；makeBackSwipe 把子页面那套固定策略打包好，页面只绑三个事件。
+import { reactive } from 'vue'
+
+// 起步先走 10px 才判轴向，避免刚要纵向滚动就被抢走
+export const SWIPE_AXIS_SLOP = 10
+// 横向位移要明显大于纵向，才算"我在划屏幕"
+export const SWIPE_AXIS_RATIO = 1.3
+// 提交阈值：拖过 34% 屏宽
+export const SWIPE_COMMIT_RATIO = 0.34
+// 或者松手瞬间速度（px/ms）超过这个值，慢拖半屏也能甩过去
+export const SWIPE_FLING_VELOCITY = 0.38
+// 该方向没有去处时只吃 28% 位移，形成橡皮筋
+export const SWIPE_EDGE_RESIST = 0.28
+// touchmove 节流间隔：跟手帧率约 60fps，多余的事件直接丢掉，少发 setData
+export const SWIPE_FRAME_MS = 14
+// 松手后补完切换的动画时长
+export const SWIPE_SNAP_MS = 240
+// 回弹比切换略快，收手更干脆
+export const SWIPE_BOUNCE_MS = 200
+// 子页面滑出屏幕后 navigateBack
+export const SWIPE_EXIT_MS = 190
+
+const EASE_OUT = 'cubic-bezier(0.22,0.61,0.36,1)'
+
+// offset 是算好的水平位移（px，右正左负）；dragging=手指按住中，animating=交给 transition 补完。
+export type SwipeView = {
+	offset : number
+	dragging : boolean
+	animating : boolean
+	transitionMs : number
+}
+
+export function newSwipeView() : SwipeView {
+	return reactive({
+		offset: 0,
+		dragging: false,
+		animating: false,
+		transitionMs: SWIPE_SNAP_MS
+	} as SwipeView)
+}
+
+// 只动 transform（合成层，不触发重排）；跟手期间不挂 transition，松手才动画。
+// px 允许和 view.offset 不同：壳层的预览层 = 手势位移 + 一整屏基线，
+// 两层用同一个 SwipeView 驱动，动画永远同步。
+// 静止时必须一条样式都不发：CSS 里祖先只要出现非 none 的 transform，就会成为
+// position: fixed 后代的包含块，壳层里的 .modal-mask、子页面的弹层会跟着一起被位移。
+export function swipeStyleAt(view : SwipeView, px : number) : string {
+	if (px == 0 && !view.animating) return ''
+	const s = px.toString()
+	if (view.animating) {
+		return 'transform:translate3d(' + s + 'px,0,0);transition:transform ' + view.transitionMs.toString() + 'ms ' + EASE_OUT + ';'
+	}
+	return 'transform:translate3d(' + s + 'px,0,0);'
+}
+
+export function swipeStyle(view : SwipeView) : string {
+	return swipeStyleAt(view, view.offset)
+}
+
+function touchX(e : TouchEvent) : number {
+	if (e.touches.length > 0) return e.touches[0].clientX
+	if (e.changedTouches.length > 0) return e.changedTouches[0].clientX
+	return 0
+}
+
+function touchY(e : TouchEvent) : number {
+	if (e.touches.length > 0) return e.touches[0].clientY
+	if (e.changedTouches.length > 0) return e.changedTouches[0].clientY
+	return 0
+}
+
+export function screenWidth() : number {
+	return uni.getSystemInfoSync().windowWidth
+}
+
+// 方向上有没有去处：没有就只吃一小段位移（橡皮筋）
+export function resist(dx : number, allowed : boolean) : number {
+	if (allowed) return dx
+	return dx * SWIPE_EDGE_RESIST
+}
+
+export class SwipeGesture {
+	view : SwipeView
+	// 原始横向位移 → 实际展示位移，由使用方在 begin 时给出
+	mapper : (dx : number) => number
+	private startX = 0
+	private startY = 0
+	private lastX = 0
+	private lastAt = 0
+	private emitAt = 0
+	private horizontal = false
+	// 最近一段位移的瞬时速度（px/ms），右滑为正
+	velocity = 0
+
+	constructor(view : SwipeView) {
+		this.view = view
+		this.mapper = (dx : number): number => dx
+	}
+
+	begin(e : TouchEvent, mapper : (dx : number) => number) : void {
+		this.mapper = mapper
+		this.startX = touchX(e)
+		this.startY = touchY(e)
+		this.lastX = this.startX
+		this.lastAt = Date.now()
+		this.emitAt = 0
+		this.velocity = 0
+		this.horizontal = false
+		this.view.offset = 0
+		this.view.dragging = true
+		this.view.animating = false
+		this.view.transitionMs = SWIPE_SNAP_MS
+	}
+
+	// 只认单指：多指（误触、缩放）直接放弃这次手势
+	track(e : TouchEvent) : void {
+		if (!this.view.dragging) return
+		const now = Date.now()
+		const x = touchX(e)
+		const y = touchY(e)
+		const dx = x - this.startX
+		const dy = y - this.startY
+		if (!this.horizontal) {
+			if (Math.abs(dx) < SWIPE_AXIS_SLOP) return
+			// 纵向占优 → 这是滚动，手势交还给页面
+			if (Math.abs(dx) < Math.abs(dy) * SWIPE_AXIS_RATIO) {
+				this.cancel()
+				return
+			}
+			this.horizontal = true
+		}
+		if (now - this.lastAt >= 24) {
+			this.velocity = (x - this.lastX) / (now - this.lastAt)
+			this.lastX = x
+			this.lastAt = now
+		}
+		if (now - this.emitAt < SWIPE_FRAME_MS) return
+		this.emitAt = now
+		this.view.offset = this.mapper(dx)
+	}
+
+	isHorizontal() : boolean {
+		return this.horizontal
+	}
+
+	// 手势中止（判成纵向滚动，或页面中途禁用）
+	cancel() : void {
+		this.horizontal = false
+		this.velocity = 0
+		this.view.dragging = false
+		this.view.animating = false
+		this.view.offset = 0
+	}
+
+	// 松手判定：返回位移方向（1=停在右边，-1=停在左边），0=不够格、回弹。
+	// 调用方自己把这个符号翻译成"上一个/下一个"或"滑出返回"。
+	settle(width : number) : number {
+		const offset = this.view.offset
+		if (offset == 0) return 0
+		const passed = Math.abs(offset) >= width * SWIPE_COMMIT_RATIO
+		const flung = Math.abs(this.velocity) >= SWIPE_FLING_VELOCITY
+		// 甩动手势必须和位移同向，否则是"拖过去又拉回来"
+		const sameDir = (this.velocity < 0 && offset < 0) || (this.velocity > 0 && offset > 0)
+		if (!passed && !(flung && sameDir)) return 0
+		return offset < 0 ? -1 : 1
+	}
+
+	// 动画到目标位移；durationMs 决定这一段的时长（切换/回弹/滑出各不相同）
+	animateTo(to : number, durationMs : number, done : () => void) : void {
+		this.view.transitionMs = durationMs
+		this.view.animating = true
+		this.view.offset = to
+		setTimeout(() : void => {
+			this.view.animating = false
+			done()
+		}, durationMs)
+	}
+}
+
+// —— 子页面右滑返回：只认右滑，跟手位移，够了就交还给页面的 goBack ——
+export type BackSwipe = {
+	style : () => string
+	onStart : (e : TouchEvent) => void
+	onMove : (e : TouchEvent) => void
+	onEnd : (e : TouchEvent) => void
+}
+
+// allow() 由页面提供：确认有上一页、且没有弹层打开时才起手势；onBack() 就是页面原来的 goBack()。
+export function makeBackSwipe(allow : () => boolean, onBack : () => void) : BackSwipe {
+	const view = newSwipeView()
+	const gesture = new SwipeGesture(view)
+	let width = 0
+
+	return {
+		style: (): string => swipeStyle(view),
+		onStart: (e: TouchEvent): void => {
+			if (!allow()) return
+			width = screenWidth()
+			gesture.begin(e, (dx: number): number => {
+				// 右滑为正、1:1 跟手，最多拖出一屏；左滑不动（不是本手势的语义）
+				if (dx <= 0) return 0
+				return dx > width ? width : dx
+			})
+		},
+		onMove: (e: TouchEvent): void => {
+			gesture.track(e)
+		},
+		onEnd: (e: TouchEvent): void => {
+			if (!view.dragging) return
+			if (!gesture.isHorizontal() || view.offset <= 0) {
+				gesture.cancel()
+				return
+			}
+			if (gesture.settle(width) <= 0) {
+				gesture.animateTo(0, SWIPE_BOUNCE_MS, (): void => {
+					gesture.cancel()
+				})
+				return
+			}
+			// #ifdef WEB
+			// Web 演示版是自己路由切换、没有平台返回动画，先滑出屏幕再卸载，否则页面是"瞬间消失"
+			gesture.animateTo(width, SWIPE_EXIT_MS, (): void => {
+				gesture.cancel()
+				onBack()
+			})
+			// #endif
+			// #ifndef WEB
+			// 小程序/App 交给平台自己的返回动画：位移原地保留，容器动画会接着手指位置继续往右滑出。
+			// 这里若先归零再返回，反而会看到"弹回原位、又滑走"的两段动画。
+			onBack()
+			// #endif
+		}
+	} as BackSwipe
+}

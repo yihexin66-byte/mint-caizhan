@@ -1,4 +1,5 @@
 import { CategoryDef } from '@/types/models.uts'
+import { ic } from '@/utils/theme.uts'
 
 export const CATEGORY_ALL = 'all'
 export const CATEGORY_OTHER_EXPENSE = 'other_expense'
@@ -53,5 +54,6 @@ export function categoryName(id : string, locale : string) : string {
 }
 
 export function categoryIconPath(id : string) : string {
-	return '/static/icons/cat-' + categoryById(id).icon + '.png'
+	// 浅色主题下换成同形状的墨色版，避免白色 glyph 在白底上消失。
+	return ic('/static/icons/cat-' + categoryById(id).icon + '.png')
 }

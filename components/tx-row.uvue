@@ -1,5 +1,5 @@
 <template>
-	<view class="tx-row" hover-class="tx-pressed" @click="emitTap">
+	<view :class="tc('tx-row')" hover-class="tx-pressed" @click="emitTap">
 		<view class="tx-icon-wrap" :style="'background-color: ' + categoryColor + '2E; box-shadow: inset 0 0 0 1px ' + categoryColor + '55'">
 			<image class="tx-icon" :src="categoryIconPath(props.tx.categoryId)" />
 		</view>
@@ -19,6 +19,7 @@
 </template>
 
 <script setup lang="uts">
+	import { tc } from '@/utils/theme.uts'
 	import { computed, PropType } from 'vue'
 	import { Transaction } from '@/types/models.uts'
 	import { categoryById, categoryName, categoryIconPath } from '@/constants/categories.uts'
@@ -147,4 +148,23 @@
 		color: rgba(234,242,237,0.38);
 		margin-top: 2px;
 	}
-</style>
+
+	
+	
+	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
+.theme-light .tx-title {
+  color: #1d211c;
+}
+
+.theme-light .tx-sub {
+  color: rgba(29,33,28,0.46);
+}
+
+.theme-light .tx-dot {
+  background-color: rgba(25,45,36,0.1);
+}
+
+.theme-light .tx-linked {
+  color: rgba(29,33,28,0.38);
+}
+	</style>

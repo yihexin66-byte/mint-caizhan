@@ -1,24 +1,24 @@
 <template>
-	<view class="page">
+	<view :class="tc('page')">
 		<aurora-bg level="mid" />
 		<view class="status-spacer"></view>
-		<view class="page-content">
+		<view class="page-content" :style="swipeStyle()" @touchstart="swipeStart" @touchmove="swipeMove" @touchend="swipeEnd" @touchcancel="swipeEnd">
 			<view class="topbar enter-fade">
 				<view class="icon-btn" @click="goBack">
-					<image class="icon-18" src="/static/icons/ui-back-light.png" />
+					<image class="icon-18" :src="ic('/static/icons/ui-back-light.png')" />
 				</view>
 				<view class="head-left">
 					<text class="page-title">{{ t('debts.title') }}</text>
 					<text class="page-sub">{{ t('debts.subtitle') }}</text>
 				</view>
 				<view class="quick-add" @click="addDebt">
-					<image class="quick-add-icon" src="/static/icons/ui-plus-ink.png" />
+					<image class="quick-add-icon" :src="ic('/static/icons/ui-plus-ink.png')" />
 					<text class="quick-add-text">{{ t('debts.add') }}</text>
 				</view>
 			</view>
 
 			<view v-if="!ledger.loaded" class="loading-wrap">
-				<image class="logo-40" src="/static/icons/logo-light.png" />
+				<image class="logo-40" :src="ic('/static/icons/logo-light.png')" />
 				<text class="loading-text">{{ ledger.error.length > 0 ? t('common.networkError') : t('common.loading') }}</text>
 			</view>
 
@@ -71,7 +71,7 @@
 							:title="t('debts.empty')"
 							:subtitle="t('debts.emptySub')"
 							:action="t('debts.add')"
-							icon="/static/icons/logo-light.png"
+							:icon="ic('/static/icons/logo-light.png')"
 							@action="addDebt"
 						/>
 					</view>
@@ -95,11 +95,11 @@
 							<view class="debt-line"></view>
 							<view class="row justify-between items-center">
 								<view class="row items-center">
-									<image class="debt-mini-icon" src="/static/icons/ui-edit-light.png" />
+									<image class="debt-mini-icon" :src="ic('/static/icons/ui-edit-light.png')" />
 									<text class="debt-edit-hint">{{ t('common.edit') }}</text>
 								</view>
 								<view class="settle-btn" @click.stop="askSettle(item.id)">
-									<image class="settle-icon" src="/static/icons/ui-check-light.png" />
+									<image class="settle-icon" :src="ic('/static/icons/ui-check-light.png')" />
 									<text class="settle-text">{{ t('debts.settle') }}</text>
 								</view>
 							</view>
@@ -112,7 +112,7 @@
 						<empty-state
 							:title="t('debts.noSettled')"
 							:subtitle="t('debts.subtitle')"
-							icon="/static/icons/logo-light.png"
+							:icon="ic('/static/icons/logo-light.png')"
 						/>
 					</view>
 					<view v-else>
@@ -120,7 +120,7 @@
 							<view class="row justify-between items-center">
 								<view class="row items-center">
 									<view class="settled-check">
-										<image class="settled-check-icon" src="/static/icons/ui-check-white.png" />
+										<image class="settled-check-icon" :src="ic('/static/icons/ui-check-white.png')" />
 									</view>
 									<view class="settled-main">
 										<text class="settled-name">{{ item.counterparty }}</text>
@@ -147,7 +147,7 @@
 		<view v-if="settleTargetId.length > 0" class="modal-mask modal-mask-center">
 			<view class="dialog">
 				<view class="dialog-icon">
-					<image class="icon-20" src="/static/icons/ui-swap-light.png" />
+					<image class="icon-20" :src="ic('/static/icons/ui-swap-light.png')" />
 				</view>
 				<text class="dialog-title">{{ t('debts.settleTitle') }}</text>
 				<text class="dialog-msg">{{ settleMessage }}</text>
@@ -169,6 +169,7 @@
 </template>
 
 <script setup lang="uts">
+	import { tc, ic, applyNativeTheme } from '@/utils/theme.uts'
 	import { computed, ref } from 'vue'
 	import AuroraBg from '@/components/aurora-bg.uvue'
 	import EmptyState from '@/components/empty-state.uvue'
@@ -180,6 +181,7 @@
 	import { dateLabel, dueLabel, isOverdue } from '@/utils/date.uts'
 	import { formatCurrency } from '@/utils/money.uts'
 	import { Debt } from '@/types/models.uts'
+	import { makeBackSwipe } from '@/utils/swipe.uts'
 
 	type DebtView = {
 		id : string
@@ -195,6 +197,7 @@
 	}
 
 	onPageShow(() => {
+		applyNativeTheme()
 		if (!session.isLoggedIn) {
 			uni.reLaunch({
 				url: '/pages/login/login'
@@ -356,6 +359,30 @@
 			}
 		})
 	}
+
+	// 右滑返回：结清确认面板打开时不起手势，直接访问该路由（无上一页）时也不起
+	const back = makeBackSwipe(() : boolean => {
+		if (settleTargetId.value.length > 0) return false
+		return getCurrentPages().length > 1
+	}, () : void => {
+		goBack()
+	})
+
+	function swipeStyle() : string {
+		return back.style()
+	}
+
+	function swipeStart(e : TouchEvent) : void {
+		back.onStart(e)
+	}
+
+	function swipeMove(e : TouchEvent) : void {
+		back.onMove(e)
+	}
+
+	function swipeEnd(e : TouchEvent) : void {
+		back.onEnd(e)
+	}
 </script>
 
 <style>
@@ -419,7 +446,7 @@
 		overflow: hidden;
 		position: relative;
 		flex-direction: column;
-		box-shadow: inset 0 0 0 1px rgba(169,237,203,0.18), inset 0 1px 0 rgba(255,255,255,0.24), 0 22px 48px rgba(0,0,0,0.50);
+		box-shadow: inset 0 0 0 1px rgba(169,237,203,0.18), inset 0 1px 0 rgba(255,255,255,0.24);
 	}
 
 	.hero-orbit {
@@ -783,4 +810,188 @@
 		color: rgba(234,242,237,0.46);
 		margin-top: 14px;
 	}
-</style>
+
+	
+	
+	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
+.theme-light .page-title {
+  color: #1d211c;
+}
+
+.theme-light .page-sub {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .quick-add {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 6px 18px rgba(20,116,82,0.154);
+}
+
+.theme-light .quick-add-text {
+  color: #1d211c;
+}
+
+.theme-light .hero-card {
+  background-color: rgba(255,255,255,0.72);
+  background-image: radial-gradient(125% 115% at 94% -12%, rgba(20,116,82,0.208) 0%, rgba(20,116,82,0.056) 42%, rgba(255,255,255,0.02) 68%, rgba(255,255,255,0.055) 100%);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.099), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .hero-orbit {
+  border-color: rgba(25,45,36,0.104);
+}
+
+.theme-light .hero-label {
+  color: rgba(29,33,28,0.6);
+}
+
+.theme-light .hero-count {
+  background-color: rgba(255,255,255,0.92);
+}
+
+.theme-light .hero-count-text {
+  color: rgba(29,33,28,0.7);
+}
+
+.theme-light .hero-amount {
+  color: #1d211c;
+}
+
+.theme-light .hero-stat-right {
+  border-left-color: rgba(25,45,36,0.115);
+}
+
+.theme-light .hero-stat-label {
+  color: rgba(29,33,28,0.5);
+}
+
+.theme-light .hero-stat-value {
+  color: #1d211c;
+}
+
+.theme-light .hero-stat-sub {
+  color: rgba(29,33,28,0.4);
+}
+
+.theme-light .dir-chip-in {
+  background-color: rgba(20,116,82,0.096);
+}
+
+.theme-light .dir-chip-out {
+  background-color: rgba(171,99,24,0.096);
+}
+
+.theme-light .dir-chip-text-in {
+  color: #147452;
+}
+
+.theme-light .dir-chip-text-out {
+  color: #ab6318;
+}
+
+.theme-light .due-text {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .due-text-over {
+  color: #be4a28;
+}
+
+.theme-light .debt-name {
+  color: #1d211c;
+}
+
+.theme-light .debt-note {
+  color: rgba(29,33,28,0.46);
+}
+
+.theme-light .debt-amount {
+  color: #1d211c;
+}
+
+.theme-light .debt-line {
+  background-color: rgba(25,45,36,0.1);
+}
+
+.theme-light .debt-edit-hint {
+  color: rgba(29,33,28,0.38);
+}
+
+.theme-light .settle-btn {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .settle-text {
+  color: #1d211c;
+}
+
+.theme-light .settled-name {
+  color: #1d211c;
+}
+
+.theme-light .settled-sub {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .settled-amount {
+  color: rgba(29,33,28,0.64);
+}
+
+.theme-light .settled-foot {
+  border-top-color: rgba(25,45,36,0.104);
+}
+
+.theme-light .settled-linked {
+  color: #147452;
+}
+
+.theme-light .settled-tag {
+  color: rgba(29,33,28,0.32);
+}
+
+.theme-light .dialog-icon {
+  background-color: rgba(20,116,82,0.096);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.099);
+}
+
+.theme-light .dialog-title {
+  color: #1d211c;
+}
+
+.theme-light .dialog-msg {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .settle-summary {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .settle-summary-name {
+  color: #1d211c;
+}
+
+.theme-light .settle-summary-amount {
+  color: #1d211c;
+}
+
+.theme-light .dialog-btn-ghost {
+  background-color: rgba(255,255,255,0.92);
+}
+
+.theme-light .dialog-btn-ghost-text {
+  color: #1d211c;
+}
+
+.theme-light .dialog-btn-mint {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 6px 18px rgba(20,116,82,0.132);
+}
+
+.theme-light .dialog-btn-mint-text {
+  color: #1d211c;
+}
+
+.theme-light .loading-text {
+  color: rgba(29,33,28,0.46);
+}
+	</style>

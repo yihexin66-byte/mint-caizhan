@@ -1,5 +1,5 @@
 <template>
-	<view class="page login-page">
+	<view :class="tc('page login-page')">
 		<aurora-bg level="low" />
 		<view class="status-spacer"></view>
 		<view class="deco-ring"></view>
@@ -7,7 +7,7 @@
 
 		<view class="login-top enter-fade">
 			<view class="row items-center">
-				<image class="logo-28" src="/static/icons/logo-light.png" />
+				<image class="logo-28" :src="ic('/static/icons/logo-light.png')" />
 				<text class="brand">Mint.</text>
 			</view>
 			<view class="lang-switch">
@@ -30,7 +30,7 @@
 			<view class="row justify-between items-center">
 				<text class="preview-kicker">MINT · PREVIEW</text>
 				<view class="preview-badge">
-					<image class="preview-badge-icon" src="/static/icons/ui-sparkles-light.png" />
+					<image class="preview-badge-icon" :src="ic('/static/icons/ui-sparkles-light.png')" />
 					<text class="preview-badge-text">{{ t('login.featureLabel') }}</text>
 				</view>
 			</view>
@@ -79,21 +79,21 @@
 		<view class="feature-row enter-rise enter-d3">
 			<view class="feature">
 				<view class="feature-icon feature-icon-mint">
-					<image class="feature-icon-img" src="/static/icons/ui-wallet-light.png" />
+					<image class="feature-icon-img" :src="ic('/static/icons/ui-wallet-light.png')" />
 				</view>
 				<text class="feature-title">{{ t('login.feature1Title') }}</text>
 				<text class="feature-sub">{{ t('login.feature1Sub') }}</text>
 			</view>
 			<view class="feature">
 				<view class="feature-icon feature-icon-orange">
-					<image class="feature-icon-img" src="/static/icons/ui-bell-light.png" />
+					<image class="feature-icon-img" :src="ic('/static/icons/ui-bell-light.png')" />
 				</view>
 				<text class="feature-title">{{ t('login.feature2Title') }}</text>
 				<text class="feature-sub">{{ t('login.feature2Sub') }}</text>
 			</view>
 			<view class="feature feature-last">
 				<view class="feature-icon feature-icon-cream">
-					<image class="feature-icon-img" src="/static/icons/nav-chart.png" />
+					<image class="feature-icon-img" :src="ic('/static/icons/nav-chart.png')" />
 				</view>
 				<text class="feature-title">{{ t('login.feature3Title') }}</text>
 				<text class="feature-sub">{{ t('login.feature3Sub') }}</text>
@@ -119,6 +119,7 @@
 </template>
 
 <script setup lang="uts">
+	import { tc, ic, applyNativeTheme } from '@/utils/theme.uts'
 	import { ref } from 'vue'
 	import AuroraBg from '@/components/aurora-bg.uvue'
 	import { t } from '@/i18n/index.uts'
@@ -183,6 +184,11 @@
 			})
 		}
 	}
+
+	onPageShow(() => {
+		applyNativeTheme()
+	})
+
 </script>
 
 <style>
@@ -317,7 +323,7 @@
 		background-image: linear-gradient(150deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.028) 46%, rgba(255,255,255,0.055) 100%);
 		border-radius: 26px;
 		padding: 18px;
-		box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), inset 0 1px 0 rgba(255,255,255,0.18), 0 18px 40px rgba(0,0,0,0.46);
+		box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), inset 0 1px 0 rgba(255,255,255,0.18);
 		z-index: 2;
 	}
 
@@ -425,7 +431,7 @@
 		border-radius: 18px;
 		padding: 12px 10px;
 		margin-right: 8px;
-		box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), inset 0 1px 0 rgba(255,255,255,0.16), 0 10px 24px rgba(0,0,0,0.30);
+		box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), inset 0 1px 0 rgba(255,255,255,0.16);
 		flex-direction: column;
 	}
 
@@ -512,4 +518,128 @@
 		text-align: center;
 		margin-top: 5px;
 	}
-</style>
+
+	
+	
+	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
+.theme-light .deco-ring {
+  border-color: rgba(20,116,82,0.154);
+}
+
+.theme-light .deco-dot {
+  background-color: #c57a28;
+}
+
+.theme-light .brand {
+  color: #1d211c;
+}
+
+.theme-light .lang-switch {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .lang-item-on {
+  background-color: rgba(20,116,82,0.112);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.154), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .lang-text {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .lang-text-on {
+  color: #147452;
+}
+
+.theme-light .hero-wordmark {
+  color: #1d211c;
+}
+
+.theme-light .hero-tagline {
+  color: #1d211c;
+}
+
+.theme-light .hero-sub {
+  color: rgba(29,33,28,0.58);
+}
+
+.theme-light .preview-card {
+  background-color: rgba(255,255,255,0.92);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .preview-kicker {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .preview-badge {
+  background-color: rgba(20,116,82,0.096);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.121);
+}
+
+.theme-light .preview-badge-text {
+  color: #147452;
+}
+
+.theme-light .pv-bar {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .pv-bar-active {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 0 20px rgba(20,116,82,0.165);
+}
+
+.theme-light .preview-foot-text {
+  color: rgba(29,33,28,0.26);
+}
+
+.theme-light .preview-divider {
+  background-color: rgba(25,45,36,0.1);
+}
+
+.theme-light .preview-meta {
+  color: rgba(29,33,28,0.52);
+}
+
+.theme-light .feature {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .feature-icon-mint {
+  background-color: rgba(20,116,82,0.112);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.132);
+}
+
+.theme-light .feature-icon-orange {
+  background-color: rgba(171,99,24,0.112);
+  box-shadow: inset 0 0 0 1px rgba(171,99,24,0.132);
+}
+
+.theme-light .feature-icon-cream {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .feature-title {
+  color: #1d211c;
+}
+
+.theme-light .feature-sub {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .login-btn-text {
+  color: #1d211c;
+}
+
+.theme-light .login-agreement {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .login-demo-note {
+  color: rgba(29,33,28,0.3);
+}
+	</style>

@@ -1,6 +1,7 @@
 <script setup lang="uts">
 	import { initPrefs } from '@/stores/prefs.uts'
 	import { restoreSession, resolveAvatar, enableDemoSession } from '@/stores/session.uts'
+	import { applyNativeTheme } from '@/utils/theme.uts'
 
 	// #ifdef APP-ANDROID || APP-HARMONY
 	let firstBackTime = 0
@@ -8,6 +9,7 @@
 
 	onLaunch(() => {
 		initPrefs()
+		applyNativeTheme()
 		restoreSession()
 		resolveAvatar()
 		// #ifdef WEB
@@ -55,6 +57,14 @@
 		background-color: #060807;
 		flex-direction: column;
 		position: relative;
+	}
+
+	/* 浅色手写规则（`.page` 在 tools/theme-light.mjs 的 MANUAL 名单里，生成器不派生它）：
+	   极光层是半透明的（low 档 opacity 只有 .64），底下这层 #060807 会直接透上来，
+	   把整页底压成 rgb(150,154,150) 的灰绿，卡片和按钮跟着一起发暗。
+	   所以浅色下页面底必须先落到纸色，极光只是纸上的光雾。 */
+	.theme-light.page {
+		background-color: #F4F7F2;
 	}
 
 	.status-spacer {
@@ -240,7 +250,7 @@
 		background-image: linear-gradient(152deg, rgba(255,255,255,0.115) 0%, rgba(255,255,255,0.028) 44%, rgba(255,255,255,0.055) 100%);
 		border-radius: 24px;
 		padding: 18px;
-		box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 1px 0 rgba(255,255,255,0.22), 0 18px 40px rgba(0,0,0,0.44);
+		box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 1px 0 rgba(255,255,255,0.22);
 	}
 
 	.card-tight {
@@ -252,7 +262,7 @@
 		background-image: radial-gradient(130% 120% at 100% 0%, rgba(123,231,191,0.18) 0%, rgba(123,231,191,0.04) 42%, rgba(255,255,255,0.02) 70%);
 		border-radius: 28px;
 		padding: 22px;
-		box-shadow: inset 0 0 0 1px rgba(169,237,203,0.16), inset 0 1px 0 rgba(255,255,255,0.20), 0 20px 44px rgba(0,0,0,0.48);
+		box-shadow: inset 0 0 0 1px rgba(169,237,203,0.16), inset 0 1px 0 rgba(255,255,255,0.20);
 	}
 
 	.section-title {
@@ -335,10 +345,11 @@
 		background-color: rgba(255,255,255,0.10);
 	}
 
+	/* 首页右上角「我的」入口：38px 方块 + 13px 圆角，和 32px/11px、42px/14px 的图标块同一比例 */
 	.avatar {
 		width: 38px;
 		height: 38px;
-		border-radius: 19px;
+		border-radius: 13px;
 		background-color: rgba(255,255,255,0.05);
 		background-image: linear-gradient(150deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.03) 100%);
 		box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 1px 0 rgba(255,255,255,0.18);
@@ -732,4 +743,201 @@
 	.pt-8 {
 		padding-top: 8px;
 	}
-</style>
+
+	
+	
+	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
+.theme-light .card {
+  background-color: rgba(255,255,255,0.92);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .card-dark {
+  background-color: rgba(255,255,255,0.72);
+  background-image: radial-gradient(130% 120% at 100% 0%, rgba(20,116,82,0.144) 0%, rgba(20,116,82,0.04) 42%, rgba(255,255,255,0.02) 70%);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.088), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .section-title {
+  color: #1d211c;
+}
+
+.theme-light .section-sub {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .title-xl {
+  color: #1d211c;
+}
+
+.theme-light .title-lg {
+  color: #1d211c;
+}
+
+.theme-light .muted {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .faint {
+  color: rgba(29,33,28,0.3);
+}
+
+.theme-light .link {
+  color: #147452;
+}
+
+.theme-light .divider {
+  background-color: rgba(25,45,36,0.1);
+}
+
+.theme-light .icon-btn {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .icon-btn-dark {
+  background-color: rgba(25,45,36,0.055);
+}
+
+.theme-light .avatar {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .avatar-letter {
+  color: #1d211c;
+}
+
+.theme-light .btn {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09), 0 10px 24px rgba(23,48,36,0.078);
+}
+
+.theme-light .btn-text {
+  color: #1d211c;
+}
+
+.theme-light .btn-mint {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 12px 28px rgba(20,116,82,0.099);
+}
+
+.theme-light .btn-mint-text {
+  color: #1d211c;
+}
+
+.theme-light .btn-ghost {
+  background-color: rgba(25,45,36,0.055);
+}
+
+.theme-light .btn-ghost-text {
+  color: #1d211c;
+}
+
+.theme-light .btn-danger {
+  background-color: rgba(190,74,40,0.096);
+  box-shadow: inset 0 0 0 1px rgba(190,74,40,0.121);
+}
+
+.theme-light .btn-danger-text {
+  color: #be4a28;
+}
+
+.theme-light .chip {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .chip-active {
+  background-color: rgba(20,116,82,0.112);
+  background-image: linear-gradient(150deg, rgba(20,116,82,0.144) 0%, rgba(20,116,82,0.048) 100%);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.165), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .chip-text {
+  color: rgba(29,33,28,0.64);
+}
+
+.theme-light .chip-text-active {
+  color: #147452;
+}
+
+.theme-light .pill {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .input-box {
+  background-color: rgba(24,40,32,0.108);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 2px rgba(23,48,36,0.078);
+}
+
+.theme-light .input {
+  color: #1d211c;
+}
+
+.theme-light .input-bare {
+  color: #1d211c;
+}
+
+.theme-light .placeholder {
+  color: rgba(29,33,28,0.32);
+}
+
+.theme-light .field-label {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .amount-pos {
+  color: #147452;
+}
+
+.theme-light .amount-neg {
+  color: #be4a28;
+}
+
+.theme-light .dot-orange {
+  background-color: #c57a28;
+}
+
+.theme-light .dot-coral {
+  background-color: #c9552f;
+}
+
+.theme-light .dot-muted {
+  background-color: rgba(25,45,36,0.1);
+}
+
+.theme-light .modal-mask {
+  background-color: rgba(24,40,32,0.324);
+}
+
+.theme-light .sheet {
+  background-color: rgba(255,255,255,0.97);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09), 0 -18px 48px rgba(23,48,36,0.117);
+}
+
+.theme-light .sheet-handle {
+  background-color: rgba(25,45,36,0.1);
+}
+
+.theme-light .dialog {
+  background-color: rgba(255,255,255,0.97);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09), 0 24px 60px rgba(23,48,36,0.13);
+}
+
+.theme-light .alert-banner {
+  background-color: rgba(171,99,24,0.08);
+  background-image: linear-gradient(150deg, rgba(171,99,24,0.128) 0%, rgba(171,99,24,0.04) 100%);
+  box-shadow: inset 0 0 0 1px rgba(171,99,24,0.11), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .alert-icon {
+  background-color: rgba(171,99,24,0.128);
+  box-shadow: inset 0 0 0 1px rgba(171,99,24,0.143);
+}
+
+.theme-light .empty-card {
+  background-color: rgba(255,255,255,0.92);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+	</style>

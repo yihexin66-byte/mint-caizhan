@@ -1,18 +1,30 @@
 <template>
-	<view class="shell">
+	<view :class="tc('shell')">
 		<aurora-bg level="high" />
 		<view class="status-spacer"></view>
 		<view class="shell-body">
-			<tab-home v-if="ui.activeTab == 'home'" />
-			<tab-records v-else-if="ui.activeTab == 'records'" />
-			<tab-stats v-else-if="ui.activeTab == 'stats'" />
+			<view :class="trackClass" :style="trackStyle()" @touchstart="onStart" @touchmove="onMove" @touchend="onEnd" @touchcancel="onCancel">
+				<tab-home v-if="ui.activeTab == 'home'" />
+				<tab-records v-else-if="ui.activeTab == 'records'" />
+				<tab-stats v-else-if="ui.activeTab == 'stats'" />
+				<tab-budgets v-else />
+			</view>
+		</view>
+		<!-- 预览层：拖动手势期间才挂载的邻页副本，横向跟手，纵向固定在视口顶部。
+		     用 fixed 而不是把它塞进轨道，是为了不受当前页滚动位置影响——滑动时邻页永远从自己顶部出现。 -->
+		<view v-if="ghostTab.length > 0" class="swipe-ghost" :style="ghostStyle()">
+			<tab-home v-if="ghostTab == 'home'" />
+			<tab-records v-else-if="ghostTab == 'records'" />
+			<tab-stats v-else-if="ghostTab == 'stats'" />
 			<tab-budgets v-else />
 		</view>
-		<app-tabbar :active="ui.activeTab" />
+		<app-tabbar :active="previewTab" />
 	</view>
 </template>
 
 <script setup lang="uts">
+	import { computed, ref, watch } from 'vue'
+	import { tc, applyNativeTheme } from '@/utils/theme.uts'
 	import AuroraBg from '@/components/aurora-bg.uvue'
 	import AppTabbar from '@/components/app-tabbar.uvue'
 	import TabHome from '@/components/tab-home.uvue'
@@ -20,7 +32,116 @@
 	import TabStats from '@/components/tab-stats.uvue'
 	import TabBudgets from '@/components/tab-budgets.uvue'
 	import { session } from '@/stores/session.uts'
-	import { openTab, ui } from '@/stores/ui.uts'
+	import { commitTab, neighborTab, openTab, ui } from '@/stores/ui.uts'
+	import { newSwipeView, resist, screenWidth, SwipeGesture, swipeStyle, swipeStyleAt, SWIPE_BOUNCE_MS, SWIPE_SNAP_MS } from '@/utils/swipe.uts'
+
+	// 提交后预览层还要盖多久：新视图在轨道里重新挂载会重播入场动画（最长 160ms 延迟 + 360ms 时长），
+	// 提前撤掉就会看到同一页"再淡入一次"的闪白，所以等它放完再撤。
+	const SWIPE_ENTER_MS = 520
+
+	const swipeView = newSwipeView()
+	const gesture = new SwipeGesture(swipeView)
+	const ghostTab = ref('')
+	const step = ref(0)
+	const screenW = ref(0)
+	const peeking = ref(false)
+	const ghostSettled = ref(false)
+	// 递增序号：只有最后一次提交排定的拆除任务允许生效，避免连滑两页时被上一轮提前撤掉
+	let cleanSeq = 0
+
+	const trackClass = computed(() : string => {
+		return peeking.value ? 'shell-track shell-track-peek' : 'shell-track'
+	})
+
+	// 拖动中底部 Tab 栏的高亮跟着预览走，松手回弹时立刻跟回来
+	const previewTab = computed(() : string => {
+		if (peeking.value && ghostTab.value.length > 0) return ghostTab.value
+		return ui.activeTab
+	})
+
+	function trackStyle() : string {
+		return swipeStyle(swipeView)
+	}
+
+	// 预览层位移 = 一整屏基线 + 手势位移，两层共用同一个 SwipeView，动画天然同步
+	function ghostStyle() : string {
+		if (ghostSettled.value) return ''
+		return swipeStyleAt(swipeView, screenW.value * step.value + swipeView.offset)
+	}
+
+	function onStart(e : TouchEvent) : void {
+		if (ui.swipeLock) return
+		cleanSeq = cleanSeq + 1
+		step.value = 0
+		peeking.value = false
+		ghostSettled.value = false
+		if (ghostTab.value == ui.activeTab) ghostTab.value = ''
+		screenW.value = screenWidth()
+		gesture.begin(e, (dx : number) : number => {
+			// 首个横向事件才定方向：右滑=上一个 Tab，左滑=下一个 Tab
+			if (step.value == 0) {
+				step.value = dx > 0 ? -1 : 1
+				const target = neighborTab(ui.activeTab, step.value)
+				ghostTab.value = target
+				peeking.value = target.length > 0
+			}
+			let value = resist(dx, ghostTab.value.length > 0)
+			const limit = screenW.value
+			if (value > limit) value = limit
+			if (value < -limit) value = -limit
+			return value
+		})
+	}
+
+	function onMove(e : TouchEvent) : void {
+		gesture.track(e)
+	}
+
+	function onEnd(e : TouchEvent) : void {
+		if (!swipeView.dragging) return
+		const width = screenWidth()
+		const sign = gesture.settle(width)
+		const target = ghostTab.value
+		// sign 是位移符号，和 step 相反才代表滑向了目标页
+		if (sign == 0 || sign == step.value || target.length == 0) {
+			peeking.value = false
+			gesture.animateTo(0, SWIPE_BOUNCE_MS, () : void => {
+				gesture.cancel()
+				ghostTab.value = ''
+			})
+			return
+		}
+		gesture.animateTo(-width * step.value, SWIPE_SNAP_MS, () : void => {
+			commitTab(target)
+			gesture.cancel()
+			ghostSettled.value = true
+			peeking.value = false
+			cleanSeq = cleanSeq + 1
+			const seq = cleanSeq
+			setTimeout(() : void => {
+				if (seq != cleanSeq) return
+				ghostTab.value = ''
+				ghostSettled.value = false
+			}, SWIPE_ENTER_MS)
+		})
+	}
+
+	function onCancel(e : TouchEvent) : void {
+		if (!swipeView.dragging) return
+		gesture.cancel()
+		ghostTab.value = ''
+		peeking.value = false
+		ghostSettled.value = false
+	}
+
+	// 别处（Tab 栏、深链、结清后回跳）换了页，残留的预览副本必须立刻拆掉
+	watch(() : string => ui.activeTab, (key : string) => {
+		if (ghostTab.value.length > 0 && key != ghostTab.value) {
+			ghostTab.value = ''
+			ghostSettled.value = false
+			peeking.value = false
+		}
+	})
 
 	onLoad((options : OnLoadOptions) => {
 		const tab = options.getString('tab')
@@ -30,6 +151,7 @@
 	})
 
 	onShow(() => {
+		applyNativeTheme()
 		if (!session.isLoggedIn) {
 			uni.reLaunch({
 				url: '/pages/login/login'
@@ -45,9 +167,38 @@
 		position: relative;
 	}
 
+	/* overflow 只为横向：轨道平移时把出屏的一页裁掉，不产生横向滚动条；
+	   纵向不裁（盒子高度等于内容高度），弹层是 fixed 且静止时轨道没有 transform，不受影响 */
 	.shell-body {
 		flex-direction: column;
 		position: relative;
 		z-index: 1;
+		overflow: hidden;
+	}
+
+	.shell-track {
+		flex-direction: column;
+		transition-property: opacity;
+		transition-duration: 180ms;
+	}
+
+	/* 让出位的一页略微压暗，和滑入的那页拉开层次 */
+	.shell-track-peek {
+		opacity: 0.88;
+	}
+
+	.swipe-ghost {
+		position: fixed;
+		left: 0;
+		right: 0;
+		top: calc(var(--status-bar-height) + 44px);
+		bottom: 0;
+		z-index: 2;
+		overflow: hidden;
+		flex-direction: column;
+		/* 预览层只是"给眼睛看"的副本，一律不吃输入：
+		   否则提交后它还盖在轨道上那 ~0.5 秒里，连续第二次滑动会被它接走而它并没有手势处理，
+		   点击也会落到副本实例上。万一某个端不支持 pointer-events，退化表现也只是这一小段时间内划不动，不影响功能。 */
+		pointer-events: none;
 	}
 </style>

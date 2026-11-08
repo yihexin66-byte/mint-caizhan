@@ -70,11 +70,14 @@ const ui = [
   ['plus', 'plus'],
   ['swap', 'arrow-right-left'],
   ['sparkles', 'sparkles'],
+  ['sun-moon', 'sun-moon'],
 ]
 
 for (const [name, icon] of ui) {
   const svg = readSvg(icon)
   await render(tint(svg, INK), `ui-${name}.png`, 72)
+  // 深色主题里同一枚图标要换成奶油白，浅色主题继续沿用墨色版。
+  await render(tint(svg, CREAM), `ui-${name}-light.png`, 72)
 }
 
 await render(tint(readSvg('check'), WHITE), 'ui-check-white.png', 72)

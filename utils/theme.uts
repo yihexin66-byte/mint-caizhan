@@ -1,0 +1,80 @@
+import { prefs } from '@/stores/prefs.uts'
+import { setTheme } from '@/stores/prefs.uts'
+
+// 主题只影响视觉：类名挂在页面/组件根节点上，配色覆盖规则写在 App.uvue 与各组件的
+// <style> 末尾（.theme-light 前缀），深色仍是默认值，未命中覆盖时行为与原来完全一致。
+
+export const THEME_DARK = 'dark'
+export const THEME_LIGHT = 'light'
+
+export function isLight() : boolean {
+	return prefs.theme == THEME_LIGHT
+}
+
+// 把主题类拼到已有 class 上，例如 tc('page') => 'page theme-light'
+export function tc(base : string) : string {
+	return isLight() ? base + ' theme-light' : base
+}
+
+// 图标路径随主题切换：
+// 1) 深色主题专用的浅色图标（xxx-light.png）在浅色下回落到同名墨色图标（xxx.png）；
+// 2) 导航未选中态（nav-home.png）与分类白色 glyph（cat-food.png）在浅色下换成墨色版（-ink.png）；
+// 3) 其余（墨色图标、选中态、白勾、头像）两个主题都能用，原样返回。
+export function ic(path : string) : string {
+	if (!isLight()) return path
+	if (path.length <= 4) return path
+	const stem = path.substring(0, path.length - 4)
+	if (stem.length > 4 && stem.substring(stem.length - 4) == '-ink') {
+		return path
+	}
+	if (stem.length > 6 && stem.substring(stem.length - 6) == '-light') {
+		return stem.substring(0, stem.length - 6) + '.png'
+	}
+	if (stem.indexOf('-active') < 0 && (path.indexOf('/static/icons/nav-') == 0 || path.indexOf('/static/icons/cat-') == 0)) {
+		return stem + '-ink.png'
+	}
+	return path
+}
+
+// Canvas 里写死的颜色只能运行时给，这里提供一对深浅值。
+export function pick(dark : string, light : string) : string {
+	return isLight() ? light : dark
+}
+
+export function chooseTheme(theme : string) : void {
+	setTheme(theme == THEME_LIGHT ? THEME_LIGHT : THEME_DARK)
+	applyNativeTheme()
+}
+
+export function themeColorFor(key : string) : string {
+	return key == THEME_LIGHT ? '#F4F7F2' : '#060807'
+}
+
+// 原生窗口底色（下拉橡皮筋、系统导航栏），失败不影响页面本身配色。
+// Web 端没有这两个 API，页面容器与极光已经是满屏背景，直接跳过。
+// #ifdef MP || APP-ANDROID || APP-HARMONY
+export function applyNativeTheme() : void {
+	const background = themeColorFor(prefs.theme)
+	try {
+		uni.setBackgroundColor({
+			backgroundColor: background,
+			backgroundColorTop: background,
+			backgroundColorBottom: background
+		})
+	} catch (e) {
+		console.log('setBackgroundColor skipped')
+	}
+	try {
+		uni.setNavigationBarColor({
+			frontColor: prefs.theme == THEME_LIGHT ? '#000000' : '#ffffff',
+			backgroundColor: background
+		})
+	} catch (e) {
+		console.log('setNavigationBarColor skipped')
+	}
+}
+// #endif
+
+// #ifdef WEB
+export function applyNativeTheme() : void { }
+// #endif

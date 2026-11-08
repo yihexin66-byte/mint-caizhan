@@ -1,5 +1,5 @@
 <template>
-	<view :class="'aurora aurora-' + props.level">
+	<view :class="tc('aurora aurora-' + props.level)">
 		<view class="aurora-base"></view>
 		<view class="aurora-mint"></view>
 		<view class="aurora-teal"></view>
@@ -14,6 +14,8 @@
 </template>
 
 <script setup lang="uts">
+	import { tc } from '@/utils/theme.uts'
+
 	const props = defineProps({
 		level: {
 			type: String,
@@ -146,5 +148,57 @@
 		bottom: 0;
 		height: 48%;
 		background-image: linear-gradient(180deg, rgba(6,8,7,0) 0%, rgba(4,6,5,0.34) 58%, rgba(3,4,4,0.72) 100%);
+	}
+
+	/* 浅色主题下的极光（手写：光雾在白纸上要降饱和、改方向，生成器不覆盖 .aurora 系列） */
+.theme-light.aurora {
+		background-color: #F4F7F2;
+	}
+
+	.theme-light .aurora-base {
+		background-image: linear-gradient(180deg, rgba(255,255,255,0.90) 0%, rgba(238,246,240,0.46) 38%, rgba(244,247,242,0) 100%);
+	}
+
+	.theme-light .aurora-mint {
+		background-image: radial-gradient(50% 50% at 50% 50%, rgba(112,203,163,0.26) 0%, rgba(112,203,163,0.11) 38%, rgba(76,169,133,0.04) 62%, rgba(244,247,242,0) 78%);
+	}
+
+	.theme-light .aurora-teal {
+		background-image: radial-gradient(50% 50% at 50% 50%, rgba(104,158,204,0.22) 0%, rgba(104,158,204,0.09) 40%, rgba(80,130,175,0.03) 64%, rgba(244,247,242,0) 80%);
+	}
+
+	.theme-light .aurora-blue {
+		background-image: radial-gradient(50% 50% at 50% 50%, rgba(120,165,180,0.11) 0%, rgba(100,145,165,0.04) 46%, rgba(244,247,242,0) 76%);
+	}
+
+	.theme-light .aurora-speck {
+		background-color: #5C8F79;
+	}
+
+	.theme-light .aurora-speck-a {
+		opacity: 0.30;
+		box-shadow: 0 0 18px 3px rgba(20,116,82,0.16);
+	}
+
+	.theme-light .aurora-speck-b {
+		opacity: 0.24;
+		box-shadow: 0 0 16px 3px rgba(74,124,166,0.16);
+	}
+
+	.theme-light .aurora-speck-c {
+		opacity: 0.18;
+		box-shadow: 0 0 14px 2px rgba(20,116,82,0.10);
+	}
+
+	.theme-light .aurora-grain {
+		opacity: 0.22;
+	}
+
+	.theme-light .aurora-topline {
+		background-image: linear-gradient(90deg, rgba(20,116,82,0) 0%, rgba(20,116,82,0.20) 22%, rgba(74,124,166,0.14) 58%, rgba(20,116,82,0) 100%);
+	}
+
+	.theme-light .aurora-vignette {
+		background-image: linear-gradient(180deg, rgba(244,247,242,0) 0%, rgba(206,219,210,0.30) 58%, rgba(190,206,196,0.52) 100%);
 	}
 </style>

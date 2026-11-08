@@ -1,5 +1,5 @@
 <template>
-	<view class="tab-view">
+	<view :class="tc('tab-view')">
 		<view class="page-content">
 			<view class="topbar enter-fade">
 				<view class="head-left">
@@ -7,7 +7,7 @@
 					<text class="page-sub">{{ t('budgets.subtitle') }}</text>
 				</view>
 				<view class="quick-add" @click="openNew">
-					<image class="quick-add-icon" src="/static/icons/ui-plus-ink.png" />
+					<image class="quick-add-icon" :src="ic('/static/icons/ui-plus-ink.png')" />
 					<text class="quick-add-text">{{ t('budgets.add') }}</text>
 				</view>
 			</view>
@@ -20,7 +20,7 @@
 			</view>
 
 			<view v-if="!ledger.loaded" class="loading-wrap">
-				<image class="logo-40" src="/static/icons/logo-light.png" />
+				<image class="logo-40" :src="ic('/static/icons/logo-light.png')" />
 				<text class="loading-text">{{ ledger.error.length > 0 ? t('common.networkError') : t('common.loading') }}</text>
 			</view>
 
@@ -60,21 +60,21 @@
 						<text class="hero-empty-title">{{ t('budgets.noTotal') }}</text>
 						<view class="hero-cta" @click="openTotal">
 							<text class="hero-cta-text">{{ t('budgets.setTotal') }}</text>
-							<image class="hero-cta-icon" src="/static/icons/ui-right.png" />
+							<image class="hero-cta-icon" :src="ic('/static/icons/ui-right.png')" />
 						</view>
 					</view>
 				</view>
 
 				<view v-if="alertItem != null" class="alert-banner alert-budget enter-rise enter-d3">
 					<view class="alert-icon">
-						<image class="icon-16" src="/static/icons/ui-bell-light.png" />
+						<image class="icon-16" :src="ic('/static/icons/ui-bell-light.png')" />
 					</view>
 					<view class="grow">
 						<text class="alert-title">{{ alertTitle }}</text>
 						<text class="alert-sub">{{ alertSub }}</text>
 					</view>
 					<view class="alert-close" @click="dismissTopAlert">
-						<image class="alert-close-icon" src="/static/icons/ui-close-light.png" />
+						<image class="alert-close-icon" :src="ic('/static/icons/ui-close-light.png')" />
 					</view>
 				</view>
 
@@ -94,7 +94,7 @@
 						:title="t('budgets.empty')"
 						:subtitle="t('budgets.emptySub')"
 						:action="t('budgets.add')"
-						icon="/static/icons/logo-light.png"
+						:icon="ic('/static/icons/logo-light.png')"
 						@action="openNew"
 					/>
 				</view>
@@ -103,7 +103,7 @@
 					<view v-for="(item, index) in budgetViews" :key="item.id" class="card budget-card enter-rise" :style="'animation-delay: ' + (150 + index * 35) + 'ms'" @click="openEditBudget(item.id)">
 						<view class="row items-center">
 							<view class="budget-icon" :style="'background-color: ' + item.color + '2E'">
-								<image class="budget-icon-img" :src="item.icon" />
+								<image class="budget-icon-img" :src="ic(item.icon)" />
 							</view>
 							<view class="grow budget-main">
 								<view class="row justify-between items-center">
@@ -128,14 +128,14 @@
 
 				<view class="add-budget enter-rise enter-d5" @click="openNew">
 					<view class="add-budget-icon">
-						<image class="add-budget-icon-img" src="/static/icons/ui-plus-light.png" />
+						<image class="add-budget-icon-img" :src="ic('/static/icons/ui-plus-light.png')" />
 					</view>
 					<text class="add-budget-text">{{ t('budgets.add') }}</text>
 				</view>
 
 				<view class="card notify-card enter-rise enter-d5">
 					<view class="notify-icon">
-						<image class="icon-18" src="/static/icons/ui-bell-light.png" />
+						<image class="icon-18" :src="ic('/static/icons/ui-bell-light.png')" />
 					</view>
 					<view class="grow notify-main">
 						<text class="notify-title">{{ t('budgets.notify') }}</text>
@@ -156,7 +156,7 @@
 				<view class="row justify-between items-center sheet-head">
 					<text class="sheet-title">{{ isEditingBudget ? t('budgets.edit') : t('budgets.new') }}</text>
 					<view v-if="isEditingBudget" class="sheet-trash" @click="askDeleteBudget">
-						<image class="icon-16" src="/static/icons/ui-trash-light.png" />
+						<image class="icon-16" :src="ic('/static/icons/ui-trash-light.png')" />
 					</view>
 				</view>
 
@@ -251,7 +251,8 @@
 </template>
 
 <script setup lang="uts">
-	import { computed, onMounted, ref, watch } from 'vue'
+	import { tc, ic } from '@/utils/theme.uts'
+	import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 	import MonthSwitch from '@/components/month-switch.uvue'
 	import EmptyState from '@/components/empty-state.uvue'
 	import { t } from '@/i18n/index.uts'
@@ -278,6 +279,7 @@
 	import { CURRENCIES, currencyByCode } from '@/constants/currencies.uts'
 	import { Budget, BudgetAlert, BudgetInput, CategoryDef, CurrencyDef } from '@/types/models.uts'
 	import { DEFAULT_ALERT_AT, SUBSCRIBE_TEMPLATE_ID } from '@/constants/config.uts'
+	import { ui } from '@/stores/ui.uts'
 
 	defineOptions({
 		styleIsolation: 'app'
@@ -310,6 +312,16 @@
 	const editorAmount = ref('')
 	const editorCurrency = ref(prefs.baseCurrency)
 	const editorAlert = ref(DEFAULT_ALERT_AT)
+
+	// 预算面板/删除确认开着的时候，手指在面板上左右划不该被壳层当成切 Tab，
+	// 所以把这两个状态汇总成一个全局锁；卸载时必须清掉，否则切走这一页后壳层就再也滑不动了。
+	watch(() => editorOpen.value || deleteOpen.value, (locked) => {
+		ui.swipeLock = locked
+	})
+
+	onUnmounted(() => {
+		ui.swipeLock = false
+	})
 
 	const currencies = computed<Array<CurrencyDef>>(() => {
 		return CURRENCIES
@@ -833,7 +845,7 @@
 		overflow: hidden;
 		position: relative;
 		flex-direction: column;
-		box-shadow: inset 0 0 0 1px rgba(169,237,203,0.18), inset 0 1px 0 rgba(255,255,255,0.24), 0 22px 48px rgba(0,0,0,0.50);
+		box-shadow: inset 0 0 0 1px rgba(169,237,203,0.18), inset 0 1px 0 rgba(255,255,255,0.24);
 	}
 
 	.hero-orbit {
@@ -1444,4 +1456,292 @@
 		color: rgba(234,242,237,0.46);
 		margin-top: 14px;
 	}
-</style>
+
+	
+	
+	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
+.theme-light .page-title {
+  color: #1d211c;
+}
+
+.theme-light .page-sub {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .quick-add {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 6px 18px rgba(20,116,82,0.154);
+}
+
+.theme-light .quick-add-text {
+  color: #1d211c;
+}
+
+.theme-light .count-pill {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .count-pill-text {
+  color: rgba(29,33,28,0.55);
+}
+
+.theme-light .hero-card {
+  background-color: rgba(255,255,255,0.72);
+  background-image: radial-gradient(125% 115% at 94% -12%, rgba(20,116,82,0.208) 0%, rgba(20,116,82,0.056) 42%, rgba(255,255,255,0.02) 68%, rgba(255,255,255,0.055) 100%);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.099), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .hero-orbit {
+  border-color: rgba(25,45,36,0.104);
+}
+
+.theme-light .hero-label {
+  color: rgba(29,33,28,0.62);
+}
+
+.theme-light .hero-edit {
+  background-color: rgba(255,255,255,0.92);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .hero-edit-text {
+  color: rgba(20,116,82,0.945);
+}
+
+.theme-light .hero-amount {
+  color: #1d211c;
+}
+
+.theme-light .hero-spent {
+  color: rgba(29,33,28,0.55);
+}
+
+.theme-light .hero-sep {
+  background-color: rgba(25,45,36,0.1);
+}
+
+.theme-light .hero-left {
+  color: #147452;
+}
+
+.theme-light .hero-track {
+  background-color: rgba(25,45,36,0.1);
+}
+
+.theme-light .hero-fill-over {
+  background-color: #c57a28;
+}
+
+.theme-light .hero-foot-text {
+  color: rgba(29,33,28,0.48);
+}
+
+.theme-light .hero-threshold-dot {
+  background-color: rgba(25,45,36,0.28);
+}
+
+.theme-light .hero-empty-title {
+  color: #1d211c;
+}
+
+.theme-light .hero-cta {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 6px 18px rgba(20,116,82,0.132);
+}
+
+.theme-light .hero-cta-text {
+  color: #1d211c;
+}
+
+.theme-light .alert-title {
+  color: #ab6318;
+}
+
+.theme-light .alert-sub {
+  color: #ab6318;
+}
+
+.theme-light .section-title {
+  color: #1d211c;
+}
+
+.theme-light .section-sub {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .legend-caption-text {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .budget-icon {
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .budget-name {
+  color: #1d211c;
+}
+
+.theme-light .budget-percent {
+  color: #147452;
+}
+
+.theme-light .budget-percent-over {
+  color: #be4a28;
+}
+
+.theme-light .budget-spent {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .budget-limit {
+  color: rgba(29,33,28,0.32);
+}
+
+.theme-light .budget-track {
+  background-color: rgba(25,45,36,0.1);
+}
+
+.theme-light .budget-status {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .budget-status-over {
+  color: #be4a28;
+}
+
+.theme-light .budget-threshold {
+  color: rgba(29,33,28,0.32);
+}
+
+.theme-light .add-budget {
+  border-color: rgba(25,45,36,0.2);
+}
+
+.theme-light .add-budget-icon {
+  background-color: rgba(20,116,82,0.096);
+}
+
+.theme-light .add-budget-text {
+  color: rgba(29,33,28,0.55);
+}
+
+.theme-light .notify-icon {
+  background-color: rgba(25,45,36,0.055);
+}
+
+.theme-light .notify-title {
+  color: #1d211c;
+}
+
+.theme-light .notify-sub {
+  color: rgba(29,33,28,0.42);
+}
+
+.theme-light .toggle {
+  background-color: rgba(25,45,36,0.1);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .knob {
+  background-color: #ffffff;
+  box-shadow: 0 2px 5px rgba(23,48,36,0.073);
+}
+
+.theme-light .sheet-title {
+  color: #1d211c;
+}
+
+.theme-light .sheet-trash {
+  background-color: rgba(190,74,40,0.096);
+}
+
+.theme-light .category-pick {
+  background-color: rgba(25,45,36,0.055);
+}
+
+.theme-light .category-pick-active {
+  background-color: rgba(20,116,82,0.112);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.132);
+}
+
+.theme-light .category-pick-text {
+  color: rgba(29,33,28,0.64);
+}
+
+.theme-light .category-pick-text-active {
+  color: #147452;
+}
+
+.theme-light .amount-box {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
+}
+
+.theme-light .amount-symbol {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .amount-input {
+  color: #1d211c;
+}
+
+.theme-light .amount-placeholder {
+  color: rgba(29,33,28,0.26);
+}
+
+.theme-light .currency-pick {
+  background-color: rgba(25,45,36,0.055);
+}
+
+.theme-light .currency-pick-active {
+  background-color: rgba(20,116,82,0.112);
+  box-shadow: inset 0 0 0 1px rgba(20,116,82,0.132);
+}
+
+.theme-light .currency-pick-text {
+  color: rgba(29,33,28,0.55);
+}
+
+.theme-light .currency-pick-text-active {
+  color: #147452;
+}
+
+.theme-light .threshold-chip {
+  background-color: rgba(25,45,36,0.055);
+}
+
+.theme-light .threshold-text {
+  color: rgba(29,33,28,0.55);
+}
+
+.theme-light .threshold-text-active {
+  color: #1d211c;
+}
+
+.theme-light .dialog-title {
+  color: #1d211c;
+}
+
+.theme-light .dialog-msg {
+  color: rgba(29,33,28,0.56);
+}
+
+.theme-light .dialog-btn-ghost {
+  background-color: rgba(255,255,255,0.92);
+}
+
+.theme-light .dialog-btn-ghost-text {
+  color: #1d211c;
+}
+
+.theme-light .dialog-btn-danger {
+  background-color: rgba(190,74,40,0.096);
+}
+
+.theme-light .dialog-btn-danger-text {
+  color: #be4a28;
+}
+
+.theme-light .loading-text {
+  color: rgba(29,33,28,0.46);
+}
+	</style>
