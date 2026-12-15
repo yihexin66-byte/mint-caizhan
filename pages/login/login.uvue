@@ -130,9 +130,7 @@
 	import AuroraBg from '@/components/aurora-bg.uvue'
 	import { t } from '@/i18n/index.uts'
 	import { prefs, setLocale } from '@/stores/prefs.uts'
-	import { applyLogin } from '@/stores/session.uts'
-	import { resetLedger } from '@/stores/ledger.uts'
-	import { login } from '@/services/api.uts'
+	import { wechatLogin } from '@/utils/auth-gate.uts'
 
 	const loading = ref(false)
 	const canBack = ref(false)
@@ -145,7 +143,7 @@
 		uni.navigateBack()
 	}
 
-	// 先不登录，直接以游客身份进入首页体验演示账本。
+	// 先不登录，直接以游客身份进入首页（空账本，只能浏览，写入时会引导一键登录）。
 	function browseGuest() : void {
 		uni.reLaunch({
 			url: '/pages/shell/shell'
@@ -155,55 +153,13 @@
 	function handleLogin() : void {
 		if (loading.value) return
 		loading.value = true
-		// #ifdef WEB
-		performLogin('web-demo')
-		// #endif
-		// #ifdef MP-WEIXIN
-		uni.login({
-			provider: 'weixin',
-			success: (res) => {
-				performLogin(res.code)
-			},
-			fail: (_) => {
-				loading.value = false
-				uni.showToast({
-					title: t('login.failed'),
-					icon: 'none'
-				})
-			}
-		})
-		// #endif
-	}
-
-	async function performLogin(code : string) : Promise<void> {
-		try {
-			const result = await login(code)
-			applyLogin(result)
-			// 游客期间账本里是演示数据，登录后必须清空再拉取云端账本。
-			resetLedger()
+		wechatLogin((ok : boolean) : void => {
 			loading.value = false
+			if (!ok) return
 			uni.reLaunch({
 				url: '/pages/shell/shell'
 			})
-		} catch (e) {
-			loading.value = false
-			let message = t('login.failed')
-			if (e != null) {
-				const err = e as Error
-				const raw = err.message
-				if (raw.indexOf('AppSecret') >= 0 || raw.indexOf('APP_SECRET') >= 0) {
-					message = t('login.secretMissing')
-				} else if (raw.length > 0) {
-					message = raw
-				}
-			}
-			uni.showModal({
-				title: t('login.failed'),
-				content: message,
-				showCancel: false,
-				confirmText: t('common.done')
-			})
-		}
+		})
 	}
 
 	onPageShow(() => {

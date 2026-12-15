@@ -172,6 +172,8 @@
 	import { t } from '@/i18n/index.uts'
 	import { prefs } from '@/stores/prefs.uts'
 	import { ledger, ensureLoaded, findTransaction, saveTx, removeTx } from '@/stores/ledger.uts'
+	import { session } from '@/stores/session.uts'
+	import { requireLogin } from '@/utils/auth-gate.uts'
 	import { CategoryDef, CurrencyDef, Transaction, TransactionInput } from '@/types/models.uts'
 	import { CURRENCIES, currencyByCode, currencyName } from '@/constants/currencies.uts'
 	import { categoriesOf, categoryName, categoryIconPath } from '@/constants/categories.uts'
@@ -322,6 +324,12 @@
 	}
 
 	function askDelete() : void {
+		if (!session.isLoggedIn) {
+			requireLogin(() : void => {
+				askDelete()
+			})
+			return
+		}
 		deleteOpen.value = true
 	}
 
@@ -331,6 +339,12 @@
 
 	async function save() : Promise<void> {
 		if (saving.value || linked.value) return
+		if (!session.isLoggedIn) {
+			requireLogin(() : void => {
+				save()
+			})
+			return
+		}
 		const amount = parseAmount(amountText.value)
 		if (amount <= 0) {
 			uni.showToast({

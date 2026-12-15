@@ -112,6 +112,7 @@
 	import { t } from '@/i18n/index.uts'
 	import { prefs } from '@/stores/prefs.uts'
 	import { ledger, ensureLoaded, setMonth } from '@/stores/ledger.uts'
+	import { requireLogin } from '@/utils/auth-gate.uts'
 	import { transactionsInMonth, monthSummary } from '@/utils/stats.uts'
 	import { addMonthsKey, monthLabel, friendlyDateLabel, groupDateKey } from '@/utils/date.uts'
 	import { formatCurrency } from '@/utils/money.uts'
@@ -227,8 +228,10 @@
 	}
 
 	function addEntry() : void {
-		uni.navigateTo({
-			url: '/pages/record-edit/record-edit'
+		requireLogin(() : void => {
+			uni.navigateTo({
+				url: '/pages/record-edit/record-edit'
+			})
 		})
 	}
 

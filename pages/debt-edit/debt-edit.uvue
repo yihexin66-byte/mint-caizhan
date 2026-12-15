@@ -166,6 +166,8 @@
 	import { t } from '@/i18n/index.uts'
 	import { prefs } from '@/stores/prefs.uts'
 	import { ledger, ensureLoaded, findDebt, saveDebtItem, removeDebtItem } from '@/stores/ledger.uts'
+	import { session } from '@/stores/session.uts'
+	import { requireLogin } from '@/utils/auth-gate.uts'
 	import { CurrencyDef, Debt, DebtInput } from '@/types/models.uts'
 	import { CURRENCIES, currencyByCode, currencyName } from '@/constants/currencies.uts'
 	import { dateLabelWithWeek, nextDaysTs, parseDateInput, toDateInput } from '@/utils/date.uts'
@@ -307,6 +309,12 @@
 	}
 
 	async function save() : Promise<void> {
+		if (!session.isLoggedIn) {
+			requireLogin(() : void => {
+				save()
+			})
+			return
+		}
 		if (settled.value) return
 		if (counterparty.value.length == 0) {
 			uni.showToast({
@@ -352,6 +360,12 @@
 	}
 
 	function askDelete() : void {
+		if (!session.isLoggedIn) {
+			requireLogin(() : void => {
+				askDelete()
+			})
+			return
+		}
 		if (settled.value) {
 			uni.showToast({
 				title: t('debts.deleteBlocked'),

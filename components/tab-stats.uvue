@@ -158,6 +158,7 @@
 	import { t } from '@/i18n/index.uts'
 	import { prefs } from '@/stores/prefs.uts'
 	import { ledger, ensureLoaded, setMonth } from '@/stores/ledger.uts'
+	import { requireLogin } from '@/utils/auth-gate.uts'
 	import {
 		categoryStats,
 		dailyAverage,
@@ -419,8 +420,10 @@
 	}
 
 	function addEntry() : void {
-		uni.navigateTo({
-			url: '/pages/record-edit/record-edit'
+		requireLogin(() : void => {
+			uni.navigateTo({
+				url: '/pages/record-edit/record-edit'
+			})
 		})
 	}
 </script>

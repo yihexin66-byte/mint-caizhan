@@ -243,6 +243,7 @@
 	import { session, displayName } from '@/stores/session.uts'
 	import { ledger, ensureLoaded, setMonth, dismissAlert } from '@/stores/ledger.uts'
 	import { loadLedger } from '@/stores/ledger.uts'
+	import { requireLogin } from '@/utils/auth-gate.uts'
 	import {
 		transactionsInMonth,
 		monthSummary,
@@ -538,8 +539,10 @@
 	}
 
 	function addEntry() : void {
-		uni.navigateTo({
-			url: '/pages/record-edit/record-edit'
+		requireLogin(() : void => {
+			uni.navigateTo({
+				url: '/pages/record-edit/record-edit'
+			})
 		})
 	}
 

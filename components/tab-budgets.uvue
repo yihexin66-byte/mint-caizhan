@@ -281,6 +281,8 @@
 	import { Budget, BudgetAlert, BudgetInput, CategoryDef, CurrencyDef } from '@/types/models.uts'
 	import { DEFAULT_ALERT_AT, SUBSCRIBE_TEMPLATE_ID } from '@/constants/config.uts'
 	import { ui } from '@/stores/ui.uts'
+	import { session } from '@/stores/session.uts'
+	import { requireLogin } from '@/utils/auth-gate.uts'
 
 	defineOptions({
 		styleIsolation: 'app'
@@ -573,6 +575,12 @@
 	}
 
 	function openNew() : void {
+		if (!session.isLoggedIn) {
+			requireLogin(() : void => {
+				openNew()
+			})
+			return
+		}
 		resetEditor()
 		for (let i = 0; i < budgetCategories.value.length; i++) {
 			const cat = budgetCategories.value[i]
@@ -590,6 +598,12 @@
 	}
 
 	function openTotal() : void {
+		if (!session.isLoggedIn) {
+			requireLogin(() : void => {
+				openTotal()
+			})
+			return
+		}
 		const budget = totalBudgetItem.value
 		if (budget != null) {
 			openEditBudget(budget.id)
@@ -602,6 +616,12 @@
 	}
 
 	function openEditBudget(id : string) : void {
+		if (!session.isLoggedIn) {
+			requireLogin(() : void => {
+				openNew()
+			})
+			return
+		}
 		const budget = findBudget(id)
 		if (budget == null) return
 		editingId.value = budget.id
@@ -643,6 +663,12 @@
 	}
 
 	async function saveEditor() : Promise<void> {
+		if (!session.isLoggedIn) {
+			requireLogin(() : void => {
+				saveEditor()
+			})
+			return
+		}
 		const amount = parseAmount(editorAmount.value)
 		if (amount <= 0) {
 			uni.showToast({
@@ -692,6 +718,12 @@
 	}
 
 	async function confirmDeleteBudget() : Promise<void> {
+		if (!session.isLoggedIn) {
+			requireLogin(() : void => {
+				confirmDeleteBudget()
+			})
+			return
+		}
 		const id = editingId.value
 		deleteOpen.value = false
 		if (id.length == 0) return
@@ -712,6 +744,12 @@
 	}
 
 	function toggleNotify() : void {
+		if (!session.isLoggedIn) {
+			requireLogin(() : void => {
+				toggleNotify()
+			})
+			return
+		}
 		if (prefs.notifyWechat) {
 			setNotifyWechat(false)
 			syncSettings()

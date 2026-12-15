@@ -42,6 +42,7 @@
 <script setup lang="uts">
 	import { tc, ic } from '@/utils/theme.uts'
 	import { tapHaptic } from '@/utils/haptic.uts'
+	import { requireLogin } from '@/utils/auth-gate.uts'
 	import { t } from '@/i18n/index.uts'
 	import { openTab } from '@/stores/ui.uts'
 
@@ -65,8 +66,10 @@
 
 	function addEntry() : void {
 		tapHaptic()
-		uni.navigateTo({
-			url: '/pages/record-edit/record-edit'
+		requireLogin(() : void => {
+			uni.navigateTo({
+				url: '/pages/record-edit/record-edit'
+			})
 		})
 	}
 </script>

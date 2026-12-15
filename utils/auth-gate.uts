@@ -1,0 +1,99 @@
+import { t } from '@/i18n/index.uts'
+import { login } from '@/services/api.uts'
+import { applyLogin, session } from '@/stores/session.uts'
+import { loadLedger, resetLedger } from '@/stores/ledger.uts'
+
+let loggingIn = false
+
+function showLoginError(e : any) : void {
+	let message = t('login.failed')
+	if (e != null) {
+		const err = e as Error
+		const raw = err.message
+		if (raw.indexOf('AppSecret') >= 0 || raw.indexOf('APP_SECRET') >= 0) {
+			message = t('login.secretMissing')
+		} else if (raw.length > 0) {
+			message = raw
+		}
+	}
+	uni.showModal({
+		title: t('login.failed'),
+		content: message,
+		showCancel: false,
+		confirmText: t('common.done')
+	})
+}
+
+async function finishLogin(code : string, done : (ok : boolean) => void) : Promise<void> {
+	let ok = false
+	try {
+		const result = await login(code)
+		applyLogin(result)
+		// 登录后先清空当前账本再拉取：游客空态或上一个账号的数据绝不能带入新账号。
+		resetLedger()
+		await loadLedger(false)
+		ok = true
+	} catch (e) {
+		showLoginError(e)
+	}
+	loggingIn = false
+	done(ok)
+}
+
+function loginByCode(code : string, done : (ok : boolean) => void) : void {
+	if (loggingIn) {
+		done(false)
+		return
+	}
+	loggingIn = true
+	finishLogin(code, done)
+}
+
+// 微信一键注册/登录：首次使用由云端自动创建绑定 openid 的个人账号，之后每次都回到同一份个人账本。
+export function wechatLogin(done : (ok : boolean) => void) : void {
+	// #ifdef WEB
+	loginByCode('web-demo', done)
+	// #endif
+	// #ifdef MP-WEIXIN
+	uni.login({
+		provider: 'weixin',
+		success: (res) => {
+			loginByCode(res.code, done)
+		},
+		fail: (_) => {
+			uni.showToast({
+				title: t('login.failed'),
+				icon: 'none'
+			})
+			done(false)
+		}
+	})
+	// #endif
+	// #ifndef WEB
+	// #ifndef MP-WEIXIN
+	done(false)
+	// #endif
+	// #endif
+}
+
+// 需要登录才能进行的写操作（记一笔、加预算、加欠款、结清等）统一走这里：
+// 游客态先弹出「微信一键注册/登录」说明，用户确认并登录成功后才继续原操作。
+export function requireLogin(next : () => void) : void {
+	if (session.isLoggedIn) {
+		next()
+		return
+	}
+	uni.showModal({
+		title: t('auth.loginTitle'),
+		content: t('auth.loginMsg'),
+		confirmText: t('auth.loginNow'),
+		cancelText: t('auth.later'),
+		success: (res) => {
+			if (!res.confirm) return
+			wechatLogin((ok : boolean) : void => {
+				if (!ok) return
+				next()
+			})
+		}
+	})
+}

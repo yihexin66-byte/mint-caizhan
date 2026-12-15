@@ -176,6 +176,8 @@
 	import { t } from '@/i18n/index.uts'
 	import { prefs } from '@/stores/prefs.uts'
 	import { ledger, ensureLoaded, findDebt, settleDebtItem } from '@/stores/ledger.uts'
+	import { session } from '@/stores/session.uts'
+	import { requireLogin } from '@/utils/auth-gate.uts'
 	import { debtSummary, openDebtCount } from '@/utils/stats.uts'
 	import { dateLabel, dueLabel, isOverdue } from '@/utils/date.uts'
 	import { formatCurrency } from '@/utils/money.uts'
@@ -304,18 +306,38 @@
 	}
 
 	function addDebt() : void {
+		if (!session.isLoggedIn) {
+			requireLogin(() : void => {
+				uni.navigateTo({
+					url: '/pages/debt-edit/debt-edit'
+				})
+			})
+			return
+		}
 		uni.navigateTo({
 			url: '/pages/debt-edit/debt-edit'
 		})
 	}
 
 	function openEdit(id : string) : void {
+		if (!session.isLoggedIn) {
+			requireLogin(() : void => {
+				openEdit(id)
+			})
+			return
+		}
 		uni.navigateTo({
 			url: '/pages/debt-edit/debt-edit?id=' + id
 		})
 	}
 
 	function askSettle(id : string) : void {
+		if (!session.isLoggedIn) {
+			requireLogin(() : void => {
+				askSettle(id)
+			})
+			return
+		}
 		settleTargetId.value = id
 	}
 

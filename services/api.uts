@@ -10,6 +10,10 @@ import {
 	Transaction,
 	TransactionInput
 } from '@/types/models.uts'
+import { session } from '@/stores/session.uts'
+import { copyDefaultRates, DEFAULT_BASE_CURRENCY } from '@/constants/currencies.uts'
+
+// #ifdef WEB
 import {
 	mockLogin,
 	mockFetchSnapshot,
@@ -23,7 +27,7 @@ import {
 	mockSaveSettings,
 	mockRegisterSubscription
 } from './mock.uts'
-import { session } from '@/stores/session.uts'
+// #endif
 
 // #ifndef WEB
 import {
@@ -41,8 +45,28 @@ import {
 } from './cloud.uts'
 // #endif
 
-// 未登录（游客）时所有账本读写都落到本地演示数据，用户可以先完整体验再决定是否登录；
-// 一旦登录，小程序端切回 uniCloud，浏览器端始终是演示数据。
+// 游客（未登录）只看到空账本，不展示任何演示或他人数据；
+// 任何写入都必须登录后以 openid 绑定的个人账号在云端完成。
+function guestSnapshot() : Snapshot {
+	return {
+		transactions: [] as Array<Transaction>,
+		debts: [] as Array<Debt>,
+		budgets: [] as Array<Budget>,
+		settings: {
+			locale: 'zh',
+			baseCurrency: DEFAULT_BASE_CURRENCY,
+			rates: copyDefaultRates(),
+			notifyWechat: false
+		}
+	}
+}
+
+function requireSession() : void {
+	if (!session.isLoggedIn) {
+		throw new Error('AUTH_REQUIRED')
+	}
+}
+
 export async function login(code : string) : Promise<LoginResult> {
 	// #ifdef WEB
 	return mockLogin(code)
@@ -53,71 +77,101 @@ export async function login(code : string) : Promise<LoginResult> {
 }
 
 export async function fetchSnapshot() : Promise<Snapshot> {
-	// #ifndef WEB
-	if (session.isLoggedIn) return cloudFetchSnapshot()
-	// #endif
+	if (!session.isLoggedIn) return guestSnapshot()
+	// #ifdef WEB
 	return mockFetchSnapshot()
+	// #endif
+	// #ifndef WEB
+	return cloudFetchSnapshot()
+	// #endif
 }
 
 export async function saveTransaction(input : TransactionInput) : Promise<Transaction> {
-	// #ifndef WEB
-	if (session.isLoggedIn) return cloudSaveTransaction(input)
-	// #endif
+	requireSession()
+	// #ifdef WEB
 	return mockSaveTransaction(input)
+	// #endif
+	// #ifndef WEB
+	return cloudSaveTransaction(input)
+	// #endif
 }
 
 export async function deleteTransaction(id : string) : Promise<boolean> {
-	// #ifndef WEB
-	if (session.isLoggedIn) return cloudDeleteTransaction(id)
-	// #endif
+	requireSession()
+	// #ifdef WEB
 	return mockDeleteTransaction(id)
+	// #endif
+	// #ifndef WEB
+	return cloudDeleteTransaction(id)
+	// #endif
 }
 
 export async function saveBudget(input : BudgetInput) : Promise<Budget> {
-	// #ifndef WEB
-	if (session.isLoggedIn) return cloudSaveBudget(input)
-	// #endif
+	requireSession()
+	// #ifdef WEB
 	return mockSaveBudget(input)
+	// #endif
+	// #ifndef WEB
+	return cloudSaveBudget(input)
+	// #endif
 }
 
 export async function deleteBudget(id : string) : Promise<boolean> {
-	// #ifndef WEB
-	if (session.isLoggedIn) return cloudDeleteBudget(id)
-	// #endif
+	requireSession()
+	// #ifdef WEB
 	return mockDeleteBudget(id)
+	// #endif
+	// #ifndef WEB
+	return cloudDeleteBudget(id)
+	// #endif
 }
 
 export async function saveDebt(input : DebtInput) : Promise<Debt> {
-	// #ifndef WEB
-	if (session.isLoggedIn) return cloudSaveDebt(input)
-	// #endif
+	requireSession()
+	// #ifdef WEB
 	return mockSaveDebt(input)
+	// #endif
+	// #ifndef WEB
+	return cloudSaveDebt(input)
+	// #endif
 }
 
 export async function settleDebt(id : string) : Promise<SettleResult> {
-	// #ifndef WEB
-	if (session.isLoggedIn) return cloudSettleDebt(id)
-	// #endif
+	requireSession()
+	// #ifdef WEB
 	return mockSettleDebt(id)
+	// #endif
+	// #ifndef WEB
+	return cloudSettleDebt(id)
+	// #endif
 }
 
 export async function deleteDebt(id : string) : Promise<boolean> {
-	// #ifndef WEB
-	if (session.isLoggedIn) return cloudDeleteDebt(id)
-	// #endif
+	requireSession()
+	// #ifdef WEB
 	return mockDeleteDebt(id)
+	// #endif
+	// #ifndef WEB
+	return cloudDeleteDebt(id)
+	// #endif
 }
 
 export async function saveSettings(settings : Settings) : Promise<Settings> {
-	// #ifndef WEB
-	if (session.isLoggedIn) return cloudSaveSettings(settings)
-	// #endif
+	requireSession()
+	// #ifdef WEB
 	return mockSaveSettings(settings)
+	// #endif
+	// #ifndef WEB
+	return cloudSaveSettings(settings)
+	// #endif
 }
 
 export async function registerSubscription(templateId : string, accepted : boolean) : Promise<boolean> {
-	// #ifndef WEB
-	if (session.isLoggedIn) return cloudRegisterSubscription(templateId, accepted)
-	// #endif
+	requireSession()
+	// #ifdef WEB
 	return mockRegisterSubscription(templateId, accepted)
+	// #endif
+	// #ifndef WEB
+	return cloudRegisterSubscription(templateId, accepted)
+	// #endif
 }
