@@ -130,6 +130,7 @@
 	import AuroraBg from '@/components/aurora-bg.uvue'
 	import { t } from '@/i18n/index.uts'
 	import { prefs, setLocale } from '@/stores/prefs.uts'
+	import { session } from '@/stores/session.uts'
 	import { wechatLogin } from '@/utils/auth-gate.uts'
 
 	const loading = ref(false)
@@ -164,6 +165,13 @@
 
 	onPageShow(() => {
 		applyNativeTheme()
+		// 已登录（含恢复的会话）直接进入首页，不再停留在登录页。
+		if (session.isLoggedIn) {
+			uni.reLaunch({
+				url: '/pages/shell/shell'
+			})
+			return
+		}
 		canBack.value = getCurrentPages().length > 1
 	})
 

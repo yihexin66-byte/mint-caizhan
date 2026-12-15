@@ -1,20 +1,20 @@
 {
 	"pages": [
 		{
+			"path": "pages/login/login",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "Mint",
+				"backgroundColor": "#060807"
+			}
+		},
+		{
 			"path": "pages/shell/shell",
 			"style": {
 				"navigationStyle": "custom",
 				"navigationBarTitleText": "Mint",
 				"backgroundColor": "#060807",
 				"disableScroll": false
-			}
-		},
-		{
-			"path": "pages/login/login",
-			"style": {
-				"navigationStyle": "custom",
-				"navigationBarTitleText": "Mint",
-				"backgroundColor": "#060807"
 			}
 		},
 		{
