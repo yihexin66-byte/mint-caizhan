@@ -31,12 +31,11 @@
 	import TabRecords from '@/components/tab-records.uvue'
 	import TabStats from '@/components/tab-stats.uvue'
 	import TabBudgets from '@/components/tab-budgets.uvue'
-	import { session } from '@/stores/session.uts'
 	import { commitTab, neighborTab, openTab, ui } from '@/stores/ui.uts'
 	import { newSwipeView, resist, screenWidth, SwipeGesture, swipeStyle, swipeStyleAt, SWIPE_BOUNCE_MS, SWIPE_SNAP_MS } from '@/utils/swipe.uts'
 
-	// 提交后预览层还要盖多久：新视图在轨道里重新挂载会重播入场动画（最长 160ms 延迟 + 360ms 时长），
-	// 提前撤掉就会看到同一页"再淡入一次"的闪白，所以等它放完再撤。
+	// 提交后预览层还要再盖一会儿：轨道里的新视图是靠 v-if 现挂的，撤早了会露出一帧空白。
+	// （入场动画本身已经由 ui.enterSilent 关掉，这里留的是挂载 + 绘制的余量，别再往下压。）
 	const SWIPE_ENTER_MS = 520
 
 	const swipeView = newSwipeView()
@@ -84,6 +83,9 @@
 				const target = neighborTab(ui.activeTab, step.value)
 				ghostTab.value = target
 				peeking.value = target.length > 0
+				// 预览副本同样是一次挂载。滑动本身已经有位移了，别再叠一层“浮现”，
+				// 所以定下方向的这一刻就把入场动效整体关掉，第一次滑动起也一致。
+				ui.enterSilent = true
 			}
 			let value = resist(dx, ghostTab.value.length > 0)
 			const limit = screenW.value
@@ -144,6 +146,9 @@
 	})
 
 	onLoad((options : OnLoadOptions) => {
+		// ui 是应用级单例，退出登录再进来 enterSilent 会留着，导致这次冷启动没有首屏入场。
+		// 壳层每次 onLoad 都重新武装一次，之后不管点 Tab 还是滑动都保持静默。
+		ui.enterSilent = false
 		const tab = options.getString('tab')
 		if (tab != null && (tab == 'home' || tab == 'records' || tab == 'stats' || tab == 'budgets')) {
 			openTab(tab)
@@ -152,11 +157,6 @@
 
 	onShow(() => {
 		applyNativeTheme()
-		if (!session.isLoggedIn) {
-			uni.reLaunch({
-				url: '/pages/login/login'
-			})
-		}
 	})
 </script>
 
@@ -168,11 +168,11 @@
 	}
 
 	/* overflow 只为横向：轨道平移时把出屏的一页裁掉，不产生横向滚动条；
-	   纵向不裁（盒子高度等于内容高度），弹层是 fixed 且静止时轨道没有 transform，不受影响 */
+	   纵向不裁（盒子高度等于内容高度），弹层是 fixed 且静止时轨道没有 transform，不受影响。
+	   这里不能加 z-index：会形成层叠上下文，把页面里的 fixed 弹层（z-index 90）一起压在底部 Tab 栏（z-index 50）下面。 */
 	.shell-body {
 		flex-direction: column;
 		position: relative;
-		z-index: 1;
 		overflow: hidden;
 	}
 

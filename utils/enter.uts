@@ -1,0 +1,13 @@
+import { ui } from '@/stores/ui.uts'
+
+// 挂载动效的开关，和 utils/theme.uts 的 tc() 是同一套路：把类拼在组件自己的根节点上，
+// 再用 .no-enter .xxx 的组件内后代选择器关掉动画——不跨组件边界，小程序的
+// styleIsolation 下才靠得住。
+//
+// 为什么需要它：Tab 是 v-if 切换，换页等于整棵子树重建，所有「挂载时播一次」的动画
+// 都会重播。入场分组带 backwards 填充和最长 160ms 延迟，实测点击后头 200ms 里
+// 8 个分组全透明、331ms 才落定，看到的就是「字先没了再浮现出来」的闪。
+// 首屏那次保留，换页一律静默。
+export function ec(base : string) : string {
+	return ui.enterSilent ? base + ' no-enter' : base
+}

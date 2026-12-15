@@ -16,6 +16,49 @@ const STORAGE_UID = 'mint_uid'
 const STORAGE_NAME = 'mint_nickname'
 const STORAGE_AVATAR = 'mint_avatar'
 
+// token = base64url(JSON{"o":openid,"e":过期秒}) + "." + 签名。
+// 支付宝云会把云对象里 throw 出的业务错误统一包装成"用户函数代码语法或逻辑异常"，
+// 客户端拿不到"登录已过期"原文，所以直接读 payload 里的过期时间判断。
+function decodeBase64Url(input : string) : string {
+	const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+	let out = ''
+	let buffer = 0
+	let bits = 0
+	for (let i = 0; i < input.length; i++) {
+		const idx = chars.indexOf(input.charAt(i))
+		if (idx < 0) continue
+		buffer = (buffer << 6) | idx
+		bits += 6
+		if (bits >= 8) {
+			bits -= 8
+			out += String.fromCharCode((buffer >> bits) & 0xFF)
+		}
+	}
+	return out
+}
+
+function tokenExpireAt(token : string) : number {
+	const dot = token.indexOf('.')
+	if (dot <= 0) return 0
+	const text = decodeBase64Url(token.substring(0, dot))
+	const key = '"e":'
+	const pos = text.indexOf(key)
+	if (pos < 0) return 0
+	let digits = ''
+	let i = pos + key.length
+	while (i < text.length) {
+		const ch = text.charAt(i)
+		if (ch >= '0' && ch <= '9') {
+			digits += ch
+			i++
+		} else {
+			break
+		}
+	}
+	if (digits.length == 0) return 0
+	return parseInt(digits)
+}
+
 export const session = reactive({
 	token: '',
 	userId: '',
@@ -26,6 +69,11 @@ export const session = reactive({
 	ready: false
 } as SessionState)
 
+export function isSessionExpired() : boolean {
+	const expire = tokenExpireAt(session.token)
+	return expire > 0 && expire * 1000 <= Date.now()
+}
+
 export function restoreSession() : void {
 	const token = uni.getStorageSync(STORAGE_TOKEN)
 	const uid = uni.getStorageSync(STORAGE_UID)
@@ -34,11 +82,19 @@ export function restoreSession() : void {
 	if (typeof token == 'string') {
 		const tokenValue = token as string
 		if (tokenValue.length > 0) {
-			session.token = tokenValue
-			session.userId = typeof uid == 'string' ? (uid as string) : ''
-			session.nickname = typeof name == 'string' ? (name as string) : ''
-			session.avatar = typeof avatar == 'string' ? (avatar as string) : ''
-			session.isLoggedIn = true
+			const expire = tokenExpireAt(tokenValue)
+			if (expire > 0 && expire * 1000 <= Date.now()) {
+				uni.removeStorageSync(STORAGE_TOKEN)
+				uni.removeStorageSync(STORAGE_UID)
+				uni.removeStorageSync(STORAGE_NAME)
+				uni.removeStorageSync(STORAGE_AVATAR)
+			} else {
+				session.token = tokenValue
+				session.userId = typeof uid == 'string' ? (uid as string) : ''
+				session.nickname = typeof name == 'string' ? (name as string) : ''
+				session.avatar = typeof avatar == 'string' ? (avatar as string) : ''
+				session.isLoggedIn = true
+			}
 		}
 	}
 	session.ready = true

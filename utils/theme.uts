@@ -1,9 +1,10 @@
-import { prefs } from '@/stores/prefs.uts'
-import { setTheme } from '@/stores/prefs.uts'
+import { prefs, setThemeMode, setSystemTheme, syncSystemTheme } from '@/stores/prefs.uts'
 
-// 主题只影响视觉：类名挂在页面/组件根节点上，配色覆盖规则写在 App.uvue 与各组件的
-// <style> 末尾（.theme-light 前缀），深色仍是默认值，未命中覆盖时行为与原来完全一致。
+// 主题有三档选择：跟随微信（auto）、强制深色、强制浅色。
+// prefs.theme 是最终生效的那一个，light/dark 两套规则照旧：深色样式写在前面，
+// 浅色覆盖规则写在每个 <style> 末尾（.theme-light 前缀），未命中覆盖时行为与原来完全一致。
 
+export const THEME_AUTO = 'auto'
 export const THEME_DARK = 'dark'
 export const THEME_LIGHT = 'light'
 
@@ -41,9 +42,32 @@ export function pick(dark : string, light : string) : string {
 	return isLight() ? light : dark
 }
 
-export function chooseTheme(theme : string) : void {
-	setTheme(theme == THEME_LIGHT ? THEME_LIGHT : THEME_DARK)
+export function chooseTheme(mode : string) : void {
+	setThemeMode(mode)
 	applyNativeTheme()
+}
+
+let hostThemeWatchId = 0
+
+// 启动时接一次宿主主题，之后跟着微信走。
+export function initThemeFollow() : void {
+	syncSystemTheme()
+	applyNativeTheme()
+	// #ifdef WEB || MP-WEIXIN
+	if (hostThemeWatchId == 0) {
+		hostThemeWatchId = uni.onHostThemeChange((res : OnHostThemeChangeCallbackResult) => {
+			setSystemTheme(res.hostTheme)
+			applyNativeTheme()
+		})
+	}
+	// #endif
+}
+
+// 回到前台再对一次表，主题真的变了才动原生窗口色。
+export function refreshSystemTheme() : void {
+	if (syncSystemTheme()) {
+		applyNativeTheme()
+	}
 }
 
 export function themeColorFor(key : string) : string {

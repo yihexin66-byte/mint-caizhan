@@ -201,7 +201,9 @@ const MANUAL = ['.aurora', '.page', '.status-spacer'];
 // 按凹槽规则算出来只有 10% 墨，落在白卡上等于消失。这里点名固定值。
 const FORCE = {
   '.hero-threshold-dot': { 'background-color': 'rgba(25,45,36,0.28)' },
-  '.budget-threshold-dot': { 'background-color': 'rgba(25,45,36,0.28)' }
+  '.budget-threshold-dot': { 'background-color': 'rgba(25,45,36,0.28)' },
+  // 开关开启态是品牌实绿，两个主题同色；必须显式派生，否则会被 .theme-light .toggle 的凹槽底色按权重压回灰色
+  '.toggle-on': { 'background-color': '#6FD9A9', 'box-shadow': 'rgba(255,255,255,0.35)' }
 };
 
 // 根节点自身带 theme-light（tc() 把类加在同一个元素上），这类规则必须写成
@@ -232,7 +234,7 @@ for (const file of collectFiles()) {
       let next = d.value.replace(COLOR_ALL, t => remap(t, d.prop, selector));
       const forced = FORCE[selector] ? FORCE[selector][d.prop] : null;
       if (forced) next = d.value.replace(COLOR_ALL, () => forced);
-      if (norm(next) === norm(d.value)) continue;
+      if (!forced && norm(next) === norm(d.value)) continue;
       const key = keep.join('|') + '|' + d.prop;
       if (seen.has(key)) continue;
       seen.add(key);

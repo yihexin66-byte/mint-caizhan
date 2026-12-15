@@ -12,6 +12,7 @@
     "quickapp" : {},
     "mp-weixin" : {
         "appid" : null,
+        "darkmode" : true,
         "setting" : {
             "urlCheck" : false,
             "es6" : true,
@@ -32,9 +33,13 @@
     },
     "h5" : {
         "title" : "Mint · 个人财务管家",
+        "darkmode" : true,
         "router" : {
             "mode" : "hash"
         }
+    },
+    "web" : {
+        "darkmode" : true
     },
     "uniStatistics" : {
         "enable" : false

@@ -7,6 +7,11 @@ export type PrefsState = {
 	baseCurrency : string
 	rates : Array<Rate>
 	notifyWechat : boolean
+	// 用户的选择：auto=跟随微信，light/dark=手动指定
+	themeMode : string
+	// 宿主（微信客户端/浏览器）当前的主题
+	systemTheme : string
+	// 最终生效的主题，页面和组件只认这一个
 	theme : string
 	hasLocal : boolean
 	initialized : boolean
@@ -17,15 +22,23 @@ const STORAGE_BASE = 'mint_base_currency'
 const STORAGE_RATES = 'mint_rates'
 const STORAGE_NOTIFY = 'mint_notify'
 // 主题只属于这台设备，不进云端 Settings，所以不需要改数据库结构。
+// mint_theme_mode 存用户的选择（auto/light/dark），mint_theme 存最终生效的那一个。
+// 老版本只写过 mint_theme，读到它时当成手动选择，别把用户已经点过的覆盖回跟随。
 const STORAGE_THEME = 'mint_theme'
+const STORAGE_THEME_MODE = 'mint_theme_mode'
 
-export const DEFAULT_THEME = 'dark'
+export const THEME_AUTO = 'auto'
+// 默认跟随微信；拿不到宿主主题时兜底浅色。
+export const DEFAULT_THEME_MODE = THEME_AUTO
+export const DEFAULT_THEME = 'light'
 
 export const prefs = reactive({
 	locale: 'zh',
 	baseCurrency: DEFAULT_BASE_CURRENCY,
 	rates: copyDefaultRates(),
 	notifyWechat: false,
+	themeMode: DEFAULT_THEME_MODE,
+	systemTheme: DEFAULT_THEME,
 	theme: DEFAULT_THEME,
 	hasLocal: false,
 	initialized: false
@@ -84,13 +97,29 @@ export function initPrefs() : void {
 		prefs.notifyWechat = rawNotify as boolean
 	}
 
-	const rawTheme = uni.getStorageSync(STORAGE_THEME)
-	if (typeof rawTheme == 'string') {
-		const value = rawTheme as string
-		if (value == 'light' || value == 'dark') {
-			prefs.theme = value
+	// getStorageSync 读不到 key 时给的是空串，不是 undefined。这里必须先按值筛一遍，
+	// 否则 else 分支永远进不去，老用户手动选的深色会被悄悄冲成「跟随」。
+	const rawMode = uni.getStorageSync(STORAGE_THEME_MODE)
+	let storedMode = ''
+	if (typeof rawMode == 'string') {
+		storedMode = rawMode as string
+	}
+	let mode = DEFAULT_THEME_MODE
+	if (storedMode == 'light' || storedMode == 'dark' || storedMode == THEME_AUTO) {
+		mode = storedMode
+	} else {
+		const rawTheme = uni.getStorageSync(STORAGE_THEME)
+		let storedTheme = ''
+		if (typeof rawTheme == 'string') {
+			storedTheme = rawTheme as string
+		}
+		if (storedTheme == 'light' || storedTheme == 'dark') {
+			mode = storedTheme
 		}
 	}
+	prefs.themeMode = mode
+	prefs.systemTheme = readHostTheme()
+	applyThemeMode()
 
 	prefs.initialized = true
 }
@@ -100,6 +129,7 @@ export function persistPrefs() : void {
 	uni.setStorageSync(STORAGE_BASE, prefs.baseCurrency)
 	uni.setStorageSync(STORAGE_RATES, JSON.stringify(prefs.rates))
 	uni.setStorageSync(STORAGE_NOTIFY, prefs.notifyWechat)
+	uni.setStorageSync(STORAGE_THEME_MODE, prefs.themeMode)
 	uni.setStorageSync(STORAGE_THEME, prefs.theme)
 	prefs.hasLocal = true
 }
@@ -119,8 +149,47 @@ export function setNotifyWechat(value : boolean) : void {
 	persistPrefs()
 }
 
-export function setTheme(theme : string) : void {
-	prefs.theme = theme == 'light' ? 'light' : 'dark'
+// 宿主（微信客户端 / 浏览器）当前的主题。前提是 manifest 对应平台开了 darkmode:true，
+// 否则小程序返回的 hostTheme 是 null，这里就按浅色兜底。
+function readHostTheme() : string {
+	let theme = DEFAULT_THEME
+	try {
+		const host = uni.getAppBaseInfo().hostTheme
+		if (host != null && (host as string) == 'dark') {
+			theme = 'dark'
+		}
+	} catch (e) {
+		console.log('getAppBaseInfo skipped')
+	}
+	return theme
+}
+
+function applyThemeMode() : void {
+	const resolved = prefs.themeMode == THEME_AUTO ? prefs.systemTheme : prefs.themeMode
+	prefs.theme = resolved == 'dark' ? 'dark' : DEFAULT_THEME
+}
+
+export function setSystemTheme(theme : string) : void {
+	prefs.systemTheme = theme == 'dark' ? 'dark' : DEFAULT_THEME
+	applyThemeMode()
+}
+
+// 回前台时重新对一次表：不是所有客户端都会在后台期间把主题变化事件送到小程序。
+// 返回是否真的变了，调用方好决定要不要重设原生窗口色。
+export function syncSystemTheme() : boolean {
+	const next = readHostTheme()
+	if (next == prefs.systemTheme) return false
+	setSystemTheme(next)
+	return true
+}
+
+export function setThemeMode(mode : string) : void {
+	if (mode == THEME_AUTO || mode == 'dark') {
+		prefs.themeMode = mode
+	} else {
+		prefs.themeMode = 'light'
+	}
+	applyThemeMode()
 	persistPrefs()
 }
 

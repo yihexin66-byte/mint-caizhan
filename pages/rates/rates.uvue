@@ -255,12 +255,6 @@
 
 	onPageShow(() => {
 		applyNativeTheme()
-		if (!session.isLoggedIn) {
-			uni.reLaunch({
-				url: '/pages/login/login'
-			})
-			return
-		}
 		ensureLoaded()
 		maybeAutoRefresh()
 	})
@@ -316,6 +310,15 @@
 
 	async function fetchRates(manual : boolean) : Promise<void> {
 		if (quoteLoading.value) return
+		if (!session.isLoggedIn) {
+			if (manual) {
+				uni.showToast({
+					title: t('rates.loginRequired'),
+					icon: 'none'
+				})
+			}
+			return
+		}
 		if (session.token == 'demo-token') {
 			if (manual) {
 				uni.showToast({
@@ -986,6 +989,10 @@
 		color: #F4F1E9;
 	}
 
+	
+	
+	
+	
 	
 	
 	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */

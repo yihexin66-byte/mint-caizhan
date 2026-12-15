@@ -1,5 +1,5 @@
 <template>
-	<view :class="tc('donut-wrap')" :style="'width: ' + props.size + 'px; height: ' + props.size + 'px;'">
+	<view :class="tc(ec('donut-wrap'))" :style="'width: ' + props.size + 'px; height: ' + props.size + 'px;'">
 		<canvas
 			:id="canvasId"
 			type="2d"
@@ -17,6 +17,7 @@
 
 <script setup lang="uts">
 	import { tc, pick } from '@/utils/theme.uts'
+	import { ec } from '@/utils/enter.uts'
 	import { onMounted, watch, getCurrentInstance, PropType } from 'vue'
 	import { prefs } from '@/stores/prefs.uts'
 	import { ChartSegment } from '@/types/models.uts'
@@ -158,6 +159,11 @@
 		animation-delay: 120ms;
 	}
 
+	/* 动画挂在根节点自己身上，所以这里必须是复合选择器而不是后代（和 .theme-light.page 同一个坑） */
+	.donut-wrap.no-enter {
+		animation-name: none;
+	}
+
 	.donut-canvas {
 		position: absolute;
 		left: 0;
@@ -188,6 +194,10 @@
 		margin-top: 4px;
 	}
 
+	
+	
+	
+	
 	
 	
 	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */

@@ -7,6 +7,9 @@
 
 		<view class="login-top enter-fade">
 			<view class="row items-center">
+				<view v-if="canBack" class="back-btn" @click="goBack">
+					<image class="icon-18" :src="ic('/static/icons/ui-back-light.png')" />
+				</view>
 				<image class="logo-28" :src="ic('/static/icons/logo-light.png')" />
 				<text class="brand">Mint.</text>
 			</view>
@@ -109,6 +112,9 @@
 				<text class="login-btn-text">{{ loading ? t('login.loading') : t('login.wechat') }}</text>
 				<!-- #endif -->
 			</view>
+			<view class="btn btn-ghost browse-btn" hover-class="pressed" @click="browseGuest">
+				<text class="btn-ghost-text browse-btn-text">{{ t('login.browseFirst') }}</text>
+			</view>
 			<text class="login-agreement">{{ t('login.agreement') }}</text>
 			<!-- #ifdef WEB -->
 			<text class="login-demo-note">{{ t('login.localHint') }}</text>
@@ -125,12 +131,25 @@
 	import { t } from '@/i18n/index.uts'
 	import { prefs, setLocale } from '@/stores/prefs.uts'
 	import { applyLogin } from '@/stores/session.uts'
+	import { resetLedger } from '@/stores/ledger.uts'
 	import { login } from '@/services/api.uts'
 
 	const loading = ref(false)
+	const canBack = ref(false)
 
 	function chooseLocale(locale : string) : void {
 		setLocale(locale)
+	}
+
+	function goBack() : void {
+		uni.navigateBack()
+	}
+
+	// 先不登录，直接以游客身份进入首页体验演示账本。
+	function browseGuest() : void {
+		uni.reLaunch({
+			url: '/pages/shell/shell'
+		})
 	}
 
 	function handleLogin() : void {
@@ -160,6 +179,8 @@
 		try {
 			const result = await login(code)
 			applyLogin(result)
+			// 游客期间账本里是演示数据，登录后必须清空再拉取云端账本。
+			resetLedger()
 			loading.value = false
 			uni.reLaunch({
 				url: '/pages/shell/shell'
@@ -187,6 +208,7 @@
 
 	onPageShow(() => {
 		applyNativeTheme()
+		canBack.value = getCurrentPages().length > 1
 	})
 
 </script>
@@ -250,6 +272,17 @@
 		letter-spacing: -0.3px;
 		margin-left: 8px;
 		color: #F2F6F1;
+	}
+
+	.back-btn {
+		width: 34px;
+		height: 34px;
+		border-radius: 12px;
+		background-color: rgba(255,255,255,0.06);
+		align-items: center;
+		justify-content: center;
+		margin-right: 8px;
+		box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), inset 0 1px 0 rgba(255,255,255,0.12);
 	}
 
 	.lang-switch {
@@ -496,6 +529,17 @@
 		padding-right: 15px;
 	}
 
+	.browse-btn {
+		height: 48px;
+		border-radius: 16px;
+		margin-top: 10px;
+	}
+
+	.browse-btn-text {
+		font-size: 14px;
+		font-weight: 650;
+	}
+
 	.login-btn-text {
 		flex: 1;
 		text-align: center;
@@ -521,6 +565,10 @@
 
 	
 	
+	
+	
+	
+	
 	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
 .theme-light .deco-ring {
   border-color: rgba(20,116,82,0.154);
@@ -532,6 +580,11 @@
 
 .theme-light .brand {
   color: #1d211c;
+}
+
+.theme-light .back-btn {
+  background-color: rgba(25,45,36,0.055);
+  box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09), inset 0 1px 0 rgba(25,45,36,0.09);
 }
 
 .theme-light .lang-switch {

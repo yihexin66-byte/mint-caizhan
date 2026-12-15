@@ -1,5 +1,5 @@
 <template>
-	<view :class="tc('trend-chart')">
+	<view :class="tc(ec('trend-chart'))">
 		<view class="trend-col" v-for="(item, index) in props.months" :key="index">
 			<view class="trend-bars">
 				<view class="trend-bar trend-income" :style="'height: ' + barHeight(item.income) + 'px; animation-delay: ' + (150 + index * 45) + 'ms'"></view>
@@ -12,6 +12,7 @@
 
 <script setup lang="uts">
 	import { tc } from '@/utils/theme.uts'
+	import { ec } from '@/utils/enter.uts'
 	import { computed, PropType } from 'vue'
 	import { MonthStat } from '@/types/models.uts'
 	import { prefs } from '@/stores/prefs.uts'
@@ -89,6 +90,11 @@
 		animation-fill-mode: backwards;
 	}
 
+	/* 换 Tab 重挂载时双色柱的 trendRise 不该再播一次，开关见 utils/enter.uts */
+	.no-enter .trend-bar {
+		animation-name: none;
+	}
+
 	.trend-income {
 		background-color: #A9EDCB;
 		background-image: linear-gradient(180deg, #D6F8E6 0%, #A9EDCB 48%, #7BE7BF 100%);
@@ -108,6 +114,10 @@
 		margin-top: 8px;
 	}
 
+	
+	
+	
+	
 	
 	
 	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */

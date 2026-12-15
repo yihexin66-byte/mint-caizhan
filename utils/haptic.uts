@@ -1,0 +1,16 @@
+// 触感反馈。uni.vibrateShort 在 Web 端没有实现（uni-app x 兼容性表里 Web 是空的），
+// 所以整段用 #ifndef WEB 排除，浏览器演示模式点了不会报错。
+// 微信开发者工具里也振不动（模拟器没有马达），真机才有感觉，失败一律静默忽略：
+// 静音模式、低电量、系统关了触感这些情况下振动本来就该没有，不值得打扰用户。
+
+export function tapHaptic() : void {
+	// #ifndef WEB
+	try {
+		uni.vibrateShort({
+			type: 'light'
+		})
+	} catch (e) {
+		console.log('vibrateShort skipped')
+	}
+	// #endif
+}

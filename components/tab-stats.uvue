@@ -1,5 +1,5 @@
 <template>
-	<view :class="tc('tab-view')">
+	<view :class="tc(ec('tab-view'))">
 		<view class="page-content">
 			<view class="topbar enter-fade">
 				<view class="head-left">
@@ -149,6 +149,7 @@
 
 <script setup lang="uts">
 	import { tc, ic } from '@/utils/theme.uts'
+	import { ec } from '@/utils/enter.uts'
 	import { computed, onMounted, ref, watch } from 'vue'
 	import MonthSwitch from '@/components/month-switch.uvue'
 	import DonutChart from '@/components/donut-chart.uvue'
@@ -679,6 +680,11 @@
 		animation-delay: 260ms;
 	}
 
+	/* 和 enter-* 同理：换 Tab 重挂载时这条 260ms 延迟的横条不该再从零爬一次 */
+	.no-enter .legend-fill {
+		animation-name: none;
+	}
+
 	.legend-gap {
 		height: 13px;
 	}
@@ -757,6 +763,10 @@
 		margin-top: 14px;
 	}
 
+	
+	
+	
+	
 	
 	
 	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */

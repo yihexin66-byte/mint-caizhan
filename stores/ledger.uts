@@ -23,7 +23,7 @@ import {
 	settleDebt
 } from '@/services/api.uts'
 import { applyServerSettings, prefs, prefsSnapshot } from '@/stores/prefs.uts'
-import { session } from '@/stores/session.uts'
+import { clearSession, isSessionExpired, session } from '@/stores/session.uts'
 import { collectBudgetAlerts } from '@/utils/stats.uts'
 import { monthKeyOf, thisMonthKey } from '@/utils/date.uts'
 
@@ -100,6 +100,15 @@ function rebuildAlerts() : void {
 	ledger.alerts = visible
 }
 
+// 会话 token 过期/失效时服务端返回这些文案；不能归成"网络不好"，否则重试会一直带着旧 token。
+function isAuthError(e : any) : boolean {
+	if (e == null) return false
+	const text = e.toString()
+	return text.indexOf('登录已过期') >= 0 || text.indexOf('登录信息无效') >= 0 ||
+		text.indexOf('请先登录') >= 0 || text.indexOf('TOKEN_EXPIRED') >= 0 ||
+		text.indexOf('UNAUTHORIZED') >= 0
+}
+
 export async function loadLedger(force : boolean) : Promise<void> {
 	if (ledger.loading) return
 	if (ledger.loaded && !force) return
@@ -118,6 +127,15 @@ export async function loadLedger(force : boolean) : Promise<void> {
 		}
 		rebuildAlerts()
 	} catch (e) {
+		if (isAuthError(e) || isSessionExpired()) {
+			// 会话失效不再强制跳登录页：清掉凭证后退回游客态继续浏览演示数据。
+			clearSession()
+			resetLedger()
+			uni.reLaunch({
+				url: '/pages/shell/shell'
+			})
+			return
+		}
 		ledger.error = 'LOAD_FAILED'
 	} finally {
 		ledger.loading = false

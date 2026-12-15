@@ -1,5 +1,5 @@
 <template>
-	<view :class="tc('tab-view')">
+	<view :class="tc(ec('tab-view'))">
 		<view class="page-content">
 			<view class="topbar enter-fade">
 				<view class="head-left">
@@ -252,6 +252,7 @@
 
 <script setup lang="uts">
 	import { tc, ic } from '@/utils/theme.uts'
+	import { ec } from '@/utils/enter.uts'
 	import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 	import MonthSwitch from '@/components/month-switch.uvue'
 	import EmptyState from '@/components/empty-state.uvue'
@@ -800,7 +801,7 @@
 		align-items: center;
 		padding-left: 13px;
 		padding-right: 14px;
-		box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 6px 18px rgba(143,227,188,0.28);
+		box-shadow: inset 0 1px 0 rgba(255,255,255,0.55);
 	}
 
 	.quick-add-icon {
@@ -1459,6 +1460,10 @@
 
 	
 	
+	
+	
+	
+	
 	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
 .theme-light .page-title {
   color: #1d211c;
@@ -1466,10 +1471,6 @@
 
 .theme-light .page-sub {
   color: rgba(29,33,28,0.56);
-}
-
-.theme-light .quick-add {
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 6px 18px rgba(20,116,82,0.154);
 }
 
 .theme-light .quick-add-text {
@@ -1639,6 +1640,11 @@
 .theme-light .toggle {
   background-color: rgba(25,45,36,0.1);
   box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .toggle-on {
+  background-color: #6FD9A9;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
 }
 
 .theme-light .knob {

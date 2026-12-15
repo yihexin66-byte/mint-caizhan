@@ -39,7 +39,7 @@
 						<view class="grow profile-main" @click="openNameDialog">
 							<view class="row items-center">
 								<text class="profile-name">{{ userName }}</text>
-								<image class="profile-edit" :src="ic('/static/icons/ui-edit-light.png')" />
+								<image v-if="session.isLoggedIn" class="profile-edit" :src="ic('/static/icons/ui-edit-light.png')" />
 							</view>
 							<view class="row items-center profile-status-row">
 								<view class="status-dot"></view>
@@ -47,18 +47,29 @@
 							</view>
 						</view>
 						<view class="member-pill">
-							<text class="member-pill-text">{{ t('settings.member') }}</text>
+							<text class="member-pill-text">{{ session.isLoggedIn ? t('settings.member') : t('settings.guestPill') }}</text>
 						</view>
 					</view>
 
 					<view class="divider profile-divider"></view>
 
-					<view class="row items-center justify-between profile-foot">
+					<view v-if="session.isLoggedIn" class="row items-center justify-between profile-foot">
 						<view class="row items-center">
 							<view class="cloud-dot"></view>
 							<text class="profile-foot-text">{{ t('settings.synced') }}</text>
 						</view>
 						<text class="profile-foot-code">{{ t('settings.cloudObject') }}</text>
+					</view>
+					<view v-else class="guest-foot">
+						<text class="guest-foot-text">{{ t('settings.loginHint') }}</text>
+						<view class="btn btn-mint guest-login-btn" hover-class="pressed" @click="goLogin">
+							<!-- #ifdef WEB -->
+							<text class="btn-mint-text guest-login-text">{{ t('settings.guestLoginNow') }}</text>
+							<!-- #endif -->
+							<!-- #ifndef WEB -->
+							<text class="btn-mint-text guest-login-text">{{ t('settings.loginNow') }}</text>
+							<!-- #endif -->
+						</view>
 					</view>
 				</view>
 
@@ -93,14 +104,17 @@
 						</view>
 						<view class="grow pref-main">
 							<text class="pref-title">{{ t('settings.theme') }}</text>
-							<text class="pref-sub">{{ t('settings.themeHint') }}</text>
+							<text class="pref-sub">{{ themeSummary }}</text>
 						</view>
 						<view class="seg">
-							<view :class="prefs.theme == 'dark' ? 'seg-item seg-item-active' : 'seg-item'" @click.stop="chooseTheme('dark')">
-								<text :class="prefs.theme == 'dark' ? 'seg-text seg-text-active' : 'seg-text'">{{ t('settings.themeDark') }}</text>
+							<view :class="prefs.themeMode == 'auto' ? 'seg-item seg-item-active' : 'seg-item'" @click.stop="chooseTheme('auto')">
+								<text :class="prefs.themeMode == 'auto' ? 'seg-text seg-text-active' : 'seg-text'">{{ t('settings.themeAuto') }}</text>
 							</view>
-							<view :class="prefs.theme == 'light' ? 'seg-item seg-item-active' : 'seg-item'" @click.stop="chooseTheme('light')">
-								<text :class="prefs.theme == 'light' ? 'seg-text seg-text-active' : 'seg-text'">{{ t('settings.themeLight') }}</text>
+							<view :class="prefs.themeMode == 'dark' ? 'seg-item seg-item-active' : 'seg-item'" @click.stop="chooseTheme('dark')">
+								<text :class="prefs.themeMode == 'dark' ? 'seg-text seg-text-active' : 'seg-text'">{{ t('settings.themeDark') }}</text>
+							</view>
+							<view :class="prefs.themeMode == 'light' ? 'seg-item seg-item-active' : 'seg-item'" @click.stop="chooseTheme('light')">
+								<text :class="prefs.themeMode == 'light' ? 'seg-text seg-text-active' : 'seg-text'">{{ t('settings.themeLight') }}</text>
 							</view>
 						</view>
 					</view>
@@ -200,7 +214,7 @@
 					<text class="about-thanks">{{ t('settings.aboutThanks') }}</text>
 				</view>
 
-				<view class="logout-row" @click="askLogout">
+				<view v-if="session.isLoggedIn" class="logout-row" @click="askLogout">
 					<image class="logout-icon" :src="ic('/static/icons/ui-logout-light.png')" />
 					<text class="logout-text">{{ t('settings.logout') }}</text>
 				</view>
@@ -349,13 +363,15 @@
 
 	onPageShow(() => {
 		applyNativeTheme()
-		if (!session.isLoggedIn) {
-			uni.reLaunch({
-				url: '/pages/login/login'
-			})
-			return
-		}
 		ensureLoaded()
+	})
+
+	// 跟随微信时把当前实际生效的那一档写出来，用户才知道这个开关现在到底跟着谁。
+	const themeSummary = computed(() : string => {
+		if (prefs.themeMode == 'auto') {
+			return t('settings.themeFollowing') + (prefs.theme == 'dark' ? t('settings.themeDark') : t('settings.themeLight'))
+		}
+		return t('settings.themeHint')
 	})
 
 	const userName = computed(() : string => {
@@ -369,6 +385,9 @@
 	})
 
 	const accountLabel = computed(() : string => {
+		if (!session.isLoggedIn) {
+			return t('settings.guestMode')
+		}
 		// #ifdef WEB
 		return t('settings.demoMode')
 		// #endif
@@ -378,6 +397,9 @@
 	})
 
 	const sessionLabel = computed(() : string => {
+		if (!session.isLoggedIn) {
+			return t('settings.guestLocal')
+		}
 		if (session.userId.length > 0) {
 			return t('settings.synced')
 		}
@@ -457,6 +479,10 @@
 
 	function openAvatarSheet() : void {
 		if (savingProfile.value) return
+		if (!session.isLoggedIn) {
+			goLogin()
+			return
+		}
 		avatarSheetOpen.value = true
 	}
 
@@ -466,8 +492,19 @@
 
 	function openNameDialog() : void {
 		if (savingProfile.value) return
+		if (!session.isLoggedIn) {
+			goLogin()
+			return
+		}
 		nameDraft.value = session.nickname
 		nameOpen.value = true
+	}
+
+	// 游客自愿点击「登录」才进入登录页，不在任何页面强制跳转。
+	function goLogin() : void {
+		uni.navigateTo({
+			url: '/pages/login/login'
+		})
 	}
 
 	function closeNameDialog() : void {
@@ -684,6 +721,10 @@
 	}
 
 	function toggleNotify() : void {
+		if (!session.isLoggedIn) {
+			goLogin()
+			return
+		}
 		if (prefs.notifyWechat) {
 			setNotifyWechat(false)
 			syncSettings()
@@ -744,7 +785,7 @@
 		await loadLedger(true)
 		refreshing.value = false
 		uni.showToast({
-			title: ledger.error.length > 0 ? t('settings.refreshFailed') : t('settings.refreshed'),
+			title: ledger.error.length > 0 ? t('settings.refreshFailed') : (session.isLoggedIn ? t('settings.refreshed') : t('settings.guestRefreshed')),
 			icon: 'none'
 		})
 	}
@@ -761,8 +802,9 @@
 		logoutOpen.value = false
 		clearSession()
 		resetLedger()
+		// 退出后回到游客态继续使用演示数据，不强制跳登录页。
 		uni.reLaunch({
-			url: '/pages/login/login'
+			url: '/pages/shell/shell'
 		})
 	}
 </script>
@@ -999,6 +1041,28 @@
 	.profile-foot-code {
 		font-size: 9px;
 		color: rgba(234,242,237,0.30);
+	}
+
+	.guest-foot {
+		margin-top: 12px;
+		flex-direction: column;
+	}
+
+	.guest-foot-text {
+		font-size: 11px;
+		color: rgba(234,242,237,0.56);
+		line-height: 17px;
+	}
+
+	.guest-login-btn {
+		height: 42px;
+		border-radius: 14px;
+		margin-top: 10px;
+	}
+
+	.guest-login-text {
+		font-size: 13px;
+		font-weight: 700;
 	}
 
 	.section-header {
@@ -1379,6 +1443,10 @@
 
 	
 	
+	
+	
+	
+	
 	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
 .theme-light .back-btn {
   background-color: rgba(25,45,36,0.055);
@@ -1457,6 +1525,10 @@
   color: rgba(29,33,28,0.3);
 }
 
+.theme-light .guest-foot-text {
+  color: rgba(29,33,28,0.56);
+}
+
 .theme-light .section-title {
   color: #1d211c;
 }
@@ -1498,6 +1570,11 @@
 .theme-light .toggle {
   background-color: rgba(25,45,36,0.1);
   box-shadow: inset 0 0 0 1px rgba(25,45,36,0.09);
+}
+
+.theme-light .toggle-on {
+  background-color: #6FD9A9;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
 }
 
 .theme-light .knob {

@@ -1,7 +1,7 @@
 <script setup lang="uts">
 	import { initPrefs } from '@/stores/prefs.uts'
 	import { restoreSession, resolveAvatar, enableDemoSession } from '@/stores/session.uts'
-	import { applyNativeTheme } from '@/utils/theme.uts'
+	import { initThemeFollow, refreshSystemTheme } from '@/utils/theme.uts'
 
 	// #ifdef APP-ANDROID || APP-HARMONY
 	let firstBackTime = 0
@@ -9,7 +9,7 @@
 
 	onLaunch(() => {
 		initPrefs()
-		applyNativeTheme()
+		initThemeFollow()
 		restoreSession()
 		resolveAvatar()
 		// #ifdef WEB
@@ -19,6 +19,8 @@
 	})
 
 	onAppShow(() => {
+		// 微信里改系统主题不会重启小程序，回前台先对一次表。
+		refreshSystemTheme()
 		console.log('Mint app show')
 	})
 
@@ -191,6 +193,14 @@
 
 	.enter-d5 {
 		animation-delay: 160ms;
+	}
+
+	/* 切 Tab 时不重播首屏入场（开关在 stores/ui.uts 的 enterSilent，拼类在 utils/enter.uts）。
+	   只关 animation-name，时长、延迟、结构都不动，节点静止态本来就是 opacity 1。 */
+	.no-enter .enter-fade,
+	.no-enter .enter-rise,
+	.no-enter .enter-pop {
+		animation-name: none;
 	}
 
 	.pressable {
@@ -744,6 +754,10 @@
 		padding-top: 8px;
 	}
 
+	
+	
+	
+	
 	
 	
 	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */

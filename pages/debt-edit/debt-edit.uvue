@@ -165,7 +165,6 @@
 	import AuroraBg from '@/components/aurora-bg.uvue'
 	import { t } from '@/i18n/index.uts'
 	import { prefs } from '@/stores/prefs.uts'
-	import { session } from '@/stores/session.uts'
 	import { ledger, ensureLoaded, findDebt, saveDebtItem, removeDebtItem } from '@/stores/ledger.uts'
 	import { CurrencyDef, Debt, DebtInput } from '@/types/models.uts'
 	import { CURRENCIES, currencyByCode, currencyName } from '@/constants/currencies.uts'
@@ -241,12 +240,6 @@
 
 	onPageShow(() => {
 		applyNativeTheme()
-		if (!session.isLoggedIn) {
-			uni.reLaunch({
-				url: '/pages/login/login'
-			})
-			return
-		}
 		ensureLoaded()
 		hydrate()
 	})
@@ -895,6 +888,10 @@
 		color: #F08A70;
 	}
 
+	
+	
+	
+	
 	
 	
 	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */

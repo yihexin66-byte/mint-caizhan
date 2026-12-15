@@ -10,8 +10,6 @@ import {
 	Transaction,
 	TransactionInput
 } from '@/types/models.uts'
-
-// #ifdef WEB
 import {
 	mockLogin,
 	mockFetchSnapshot,
@@ -25,7 +23,7 @@ import {
 	mockSaveSettings,
 	mockRegisterSubscription
 } from './mock.uts'
-// #endif
+import { session } from '@/stores/session.uts'
 
 // #ifndef WEB
 import {
@@ -43,6 +41,8 @@ import {
 } from './cloud.uts'
 // #endif
 
+// 未登录（游客）时所有账本读写都落到本地演示数据，用户可以先完整体验再决定是否登录；
+// 一旦登录，小程序端切回 uniCloud，浏览器端始终是演示数据。
 export async function login(code : string) : Promise<LoginResult> {
 	// #ifdef WEB
 	return mockLogin(code)
@@ -53,91 +53,71 @@ export async function login(code : string) : Promise<LoginResult> {
 }
 
 export async function fetchSnapshot() : Promise<Snapshot> {
-	// #ifdef WEB
-	return mockFetchSnapshot()
-	// #endif
 	// #ifndef WEB
-	return cloudFetchSnapshot()
+	if (session.isLoggedIn) return cloudFetchSnapshot()
 	// #endif
+	return mockFetchSnapshot()
 }
 
 export async function saveTransaction(input : TransactionInput) : Promise<Transaction> {
-	// #ifdef WEB
-	return mockSaveTransaction(input)
-	// #endif
 	// #ifndef WEB
-	return cloudSaveTransaction(input)
+	if (session.isLoggedIn) return cloudSaveTransaction(input)
 	// #endif
+	return mockSaveTransaction(input)
 }
 
 export async function deleteTransaction(id : string) : Promise<boolean> {
-	// #ifdef WEB
-	return mockDeleteTransaction(id)
-	// #endif
 	// #ifndef WEB
-	return cloudDeleteTransaction(id)
+	if (session.isLoggedIn) return cloudDeleteTransaction(id)
 	// #endif
+	return mockDeleteTransaction(id)
 }
 
 export async function saveBudget(input : BudgetInput) : Promise<Budget> {
-	// #ifdef WEB
-	return mockSaveBudget(input)
-	// #endif
 	// #ifndef WEB
-	return cloudSaveBudget(input)
+	if (session.isLoggedIn) return cloudSaveBudget(input)
 	// #endif
+	return mockSaveBudget(input)
 }
 
 export async function deleteBudget(id : string) : Promise<boolean> {
-	// #ifdef WEB
-	return mockDeleteBudget(id)
-	// #endif
 	// #ifndef WEB
-	return cloudDeleteBudget(id)
+	if (session.isLoggedIn) return cloudDeleteBudget(id)
 	// #endif
+	return mockDeleteBudget(id)
 }
 
 export async function saveDebt(input : DebtInput) : Promise<Debt> {
-	// #ifdef WEB
-	return mockSaveDebt(input)
-	// #endif
 	// #ifndef WEB
-	return cloudSaveDebt(input)
+	if (session.isLoggedIn) return cloudSaveDebt(input)
 	// #endif
+	return mockSaveDebt(input)
 }
 
 export async function settleDebt(id : string) : Promise<SettleResult> {
-	// #ifdef WEB
-	return mockSettleDebt(id)
-	// #endif
 	// #ifndef WEB
-	return cloudSettleDebt(id)
+	if (session.isLoggedIn) return cloudSettleDebt(id)
 	// #endif
+	return mockSettleDebt(id)
 }
 
 export async function deleteDebt(id : string) : Promise<boolean> {
-	// #ifdef WEB
-	return mockDeleteDebt(id)
-	// #endif
 	// #ifndef WEB
-	return cloudDeleteDebt(id)
+	if (session.isLoggedIn) return cloudDeleteDebt(id)
 	// #endif
+	return mockDeleteDebt(id)
 }
 
 export async function saveSettings(settings : Settings) : Promise<Settings> {
-	// #ifdef WEB
-	return mockSaveSettings(settings)
-	// #endif
 	// #ifndef WEB
-	return cloudSaveSettings(settings)
+	if (session.isLoggedIn) return cloudSaveSettings(settings)
 	// #endif
+	return mockSaveSettings(settings)
 }
 
 export async function registerSubscription(templateId : string, accepted : boolean) : Promise<boolean> {
-	// #ifdef WEB
-	return mockRegisterSubscription(templateId, accepted)
-	// #endif
 	// #ifndef WEB
-	return cloudRegisterSubscription(templateId, accepted)
+	if (session.isLoggedIn) return cloudRegisterSubscription(templateId, accepted)
 	// #endif
+	return mockRegisterSubscription(templateId, accepted)
 }

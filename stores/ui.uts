@@ -8,11 +8,17 @@ export type UiState = {
 	// 弹层（预算编辑器、删除确认、各页 action sheet）打开时置位，
 	// 手指在弹层上左右划不该被壳层当成切 Tab。
 	swipeLock : boolean
+	// 首屏入场动效只给第一次渲染用。壳层的 Tab 是 v-if 切换，换页等于整棵子树重建，
+	// 挂载动画会连着重播一遍——入场分组有 backwards 填充加最长 160ms 延迟，
+	// 实测点击后头 200ms 页面里 8 个分组全是透明的，看上去就是「先空白再浮现」的闪。
+	// 换页时置位，各组件据此在自己的根节点挂 no-enter 把这类动效关掉。
+	enterSilent : boolean
 }
 
 export const ui = reactive({
 	activeTab: 'home',
-	swipeLock: false
+	swipeLock: false,
+	enterSilent: false
 } as UiState)
 
 export function tabIndex(key : string) : number {
@@ -31,6 +37,7 @@ export function neighborTab(key : string, dir : number) : string {
 
 export function openTab(key : string) : void {
 	if (key != ui.activeTab) {
+		ui.enterSilent = true
 		ui.activeTab = key
 	}
 	nextTick(() : void => {
@@ -45,6 +52,7 @@ export function openTab(key : string) : void {
 // 顺序反了会闪过一帧上一页的滚动位置。
 export function commitTab(key : string) : void {
 	if (key != ui.activeTab) {
+		ui.enterSilent = true
 		ui.activeTab = key
 	}
 	uni.pageScrollTo({

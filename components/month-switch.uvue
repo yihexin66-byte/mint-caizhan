@@ -74,6 +74,10 @@
 
 	
 	
+	
+	
+	
+	
 	/* 浅色主题覆盖：由 tools/theme-light.mjs 依上方深色规则派生，改深色后请重跑生成器，别手改这一段 */
 .theme-light.month-switch {
   background-color: rgba(25,45,36,0.055);
